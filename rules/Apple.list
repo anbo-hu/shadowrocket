@@ -1,0 +1,16 @@
+DOMAIN-SUFFIX,apple.news,GlobalProxy
+DOMAIN-SUFFIX,news-events.apple.com,GlobalProxy
+DOMAIN-SUFFIX,news-edge.apple.com,GlobalProxy
+DOMAIN-SUFFIX,news-client-search.apple.com,GlobalProxy
+DOMAIN-SUFFIX,gspe1-ssl.ls.apple.com,GlobalProxy
+DOMAIN-SUFFIX,news.iadsdk.apple.com,GlobalProxy
+DOMAIN-SUFFIX,apple.com,Apple
+DOMAIN-SUFFIX,icloud.com,Apple
+DOMAIN-SUFFIX,icloud-content.com,Apple
+DOMAIN-SUFFIX,apple-dns.net,Apple
+DOMAIN-SUFFIX,mzstatic.com,Apple
+DOMAIN-SUFFIX,aaplimg.com,Apple
+DOMAIN-SUFFIX,cdn-apple.com,Apple
+DOMAIN-SUFFIX,apple-mapkit.com,Apple
+DOMAIN-SUFFIX,apple-cloudkit.com,Apple
+DOMAIN-SUFFIX,me.com,Apple

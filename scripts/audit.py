@@ -1,0 +1,169 @@
+"""Static checks only. Never query a subscription or connect to a device."""
+import fnmatch
+import ipaddress
+import re
+
+
+def require(ok, reason):
+    if not ok:
+        raise ValueError(reason)
+
+
+def check_groups(text):
+    graph = {}
+    patterns = {}
+    hidden = set()
+    for line in text.strip().splitlines():
+        name, spec = line.split(" = ")
+        require(name not in graph, "duplicate group")
+        kind, *items = spec.split(",")
+        graph[name] = [x for x in items if "=" not in x]
+        opts = dict(x.split("=", 1) for x in items if "=" in x)
+        if opts.get("use") == "true":
+            require(set(graph[name]) == ({"F-source"} if name in {"高倍率", "Flybit"} else
+                    {"T-source"} if name == "trojanflare" else {"F-source", "T-source"}),
+                    "incorrect subscription scope")
+            graph[name] = []
+        if "policy-regex-filter" in opts:
+            patterns[name] = re.compile(opts["policy-regex-filter"])
+        if opts.get("hidden") == "1":
+            hidden.add(name)
+        require((kind == "url-test") == (name in hidden), "automatic visibility")
+    require(len(graph) == 23 and len(hidden) == 8 and "Download" not in graph, "group inventory")
+    done = {"DIRECT"}
+
+    def visit(name, trail):
+        if name in done:
+            return
+        require(name in graph and name not in trail, "unknown group or cycle: " + name)
+        for target in graph[name]:
+            visit(target, trail | {name})
+        done.add(name)
+
+    for name in graph:
+        visit(name, set())
+    require(graph["Google"][0] == "AI" and "Google" in graph["Media"], "account links")
+    for name in ("Dev", "Media"):
+        require({"低倍率自动", "超低倍率自动"} <= set(graph[name]), "economy entry missing")
+    for rate, low, ultra in [("0.1", True, True), ("0.20", True, True),
+                             ("0.201", True, False), ("0.6", True, False),
+                             ("0.9", True, False), ("1.0", False, False), ("3", False, False)]:
+        for label in ("日本 | 11 | *" + rate, "日本-OS-02-流量倍率：" + rate,
+                      "日本 [T] OS-02 · " + rate + "×"):
+            for name, expected in (("低倍率", low), ("低倍率自动", low), ("超低倍率自动", ultra)):
+                require(bool(patterns[name].search(label)) == expected, "rate boundary: " + name)
+    for name, pattern in patterns.items():
+        require(not pattern.search("日本 | 订阅剩余 | *0.2"), "status included")
+        require(bool(pattern.search("香港 | 21 | 高倍率 *3")) == (name == "高倍率"), "high leak")
+    require(not patterns["AI"].search("香港 | 02") and patterns["AI"].search("美国 | 03"),
+            "AI regions")
+    require(not patterns["Telegram"].search("美国 | 03"), "Telegram regions")
+    return set(graph)
+
+
+def validate(profile, ad, direct, lock):
+    from build import PROVIDERS, provider_url
+    require(re.findall(r"^\[.+\]$", profile, re.M) ==
+            ["[General]", "[Proxy Group]", "[Rule]", "[Host]"], "unexpected section")
+    require(not re.search(r"(?im)^(bypass-tun|include|script|proxy-provider|update-url)\s*=", profile),
+            "unsafe setting")
+    general, rest = profile.split("[Proxy Group]")
+    lines = [s for s in general.splitlines() if s and not s.startswith(("#", "["))]
+    opts = dict(line.split(" = ", 1) for line in lines)
+    require(len(lines) == len(opts) and opts["ipv6"] == "true" and
+            opts["dns-fallback-system"] == opts["dns-direct-system"] == "false" and
+            opts["udp-policy-not-supported-behaviour"] == "REJECT", "DNS/UDP policy")
+    require(all(s.endswith("#proxy") for s in opts["dns-server"].split(", ")), "DoH route")
+    bypass = {ipaddress.ip_network(x) for x in opts["tun-excluded-routes"].split(", ")}
+    for block in ("2000::/3", "64:ff9b::/96"):
+        require(not any(x.overlaps(ipaddress.ip_network(block)) for x in bypass if x.version == 6)
+                and f"IP-CIDR6,{block},REJECT,no-resolve" in profile, "IPv6 exclusion conflict")
+    for ip in ("127.0.0.1", "::1", "10.7.0.1", "100.64.0.1", "fd7a:115c:a1e0::1",
+               "192.168.1.1", "172.16.0.1", "169.254.1.1", "224.0.0.251", "224.0.0.167",
+               "239.255.255.250", "255.255.255.255", "ff02::fb", "fe80::1"):
+        require(any(ipaddress.ip_address(ip) in x for x in bypass), "missing bypass: " + ip)
+    group_text, tail = rest.split("[Rule]")
+    targets = check_groups(group_text) | {"DIRECT", "REJECT"}
+    rows = [x for x in tail.split("[Host]")[0].splitlines() if x and not x.startswith("#")]
+    require(all(not parts[1].startswith(("login.", "auth.", "accounts.", "oauth2."))
+                for row in rows if (parts := row.split(","))[-1] == "Media"), "media login")
+    require(rows[-1] == "FINAL,Final" and sum(x.startswith("FINAL,") for x in rows) == 1, "final")
+    require(55000 <= len(ad) <= 100000 and 200 <= len(direct) <= 400, "unexpected upstream size")
+    require(all(re.fullmatch(r"DOMAIN-SUFFIX,[a-zA-Z0-9_.-]+\.[a-zA-Z0-9_-]+,REJECT", x)
+                or re.fullmatch(r"IP-CIDR,[0-9./]+,REJECT,no-resolve", x) for x in ad), "ad injection")
+    require(all(re.fullmatch(r"DOMAIN-SUFFIX,[a-z0-9_.-]+\.[a-z0-9_-]+,DIRECT", x)
+                for x in direct), "direct injection")
+    for row in direct:
+        domain = row.split(",")[1]
+        require(domain not in {"co.uk", "com.cn", "com.au", "co.jp", "com.hk", "com.tw",
+                               "amazonaws.com", "cloudfront.net", "akamaiedge.net",
+                               "github.io", "appspot.com", "pages.dev"}, "unsafe direct scope")
+    require(set(lock["providers"]) == set(PROVIDERS), "invalid provider inventory")
+    for record in [lock["john"], *lock["providers"].values()]:
+        require(re.fullmatch("[a-f0-9]{40}", record["sha"]) and
+                re.fullmatch("[a-f0-9]{64}", record["digest"]), "bad source lock")
+    urls = {provider_url(n, lock["providers"][n]["sha"]) for n in PROVIDERS}
+    exact, suffix, wild = {}, {}, []
+    for index, row in enumerate(rows[:-1]):
+        kind, value, target, *flags = row.split(",")
+        require(target in targets and flags in ([], ["no-resolve"]), "invalid rule target")
+        if kind == "RULE-SET":
+            require(value in urls, "unknown remote")
+            urls.remove(value)
+        elif kind in ("IP-CIDR", "IP-CIDR6"):
+            net = ipaddress.ip_network(value, strict=False)
+            if target == "REJECT" and net.version == 4:
+                require(net.is_global and net.prefixlen >= 16, "unsafe IP block")
+        elif kind == "DOMAIN-WILDCARD":
+            wild.append((value, target))
+        elif kind in ("DOMAIN", "DOMAIN-SUFFIX"):
+            require(re.fullmatch(r"[A-Za-z0-9._-]+", value), "invalid hostname")
+            parts = value.lower().split(".")
+            for j in range(len(parts)):
+                parent = ".".join(parts[j:])
+                if parent in suffix:
+                    require(suffix[parent][1] == target, "shadowed: " + value)
+            table = suffix if kind == "DOMAIN-SUFFIX" else exact
+            require(value not in table or table[value][1] == target, "conflicting domain")
+            table.setdefault(value, (index, target))
+        else:
+            require(row == "GEOIP,CN,DIRECT", "unexpected rule type")
+    require(not urls, "missing provider")
+    remote = {line.split("/")[-1].split(".list")[0]: i for i, line in enumerate(rows)
+              if line.startswith("RULE-SET,")}
+    require(remote["SteamCN"] < remote["Steam"] < remote["Game"] < remote["Microsoft"]
+            and remote["Xbox"] < remote["Game"] and remote["AppleNews"] < remote["Apple"]
+            and remote["YouTube"] < remote["Google"], "provider order")
+    require(rows.index("DOMAIN-SUFFIX,steamcontent.com,Game") < remote["SteamCN"]
+            and rows.index("DOMAIN-SUFFIX,googlevideo.com,Media") < remote["YouTube"]
+            and rows.index("DOMAIN,login.live.com,Microsoft") < remote["Game"], "service priority")
+    # Explicit local routing probes; no claims about rules inside external lists.
+    for host, want in {
+        "printer.local": "DIRECT", "auth.openai.com": "AI", "accounts.google.com": "Google",
+        "login.live.com": "Microsoft", "auth.xboxlive.com": "Microsoft",
+        "ads.youtube.com": "REJECT", "beacon.netflix.com": "REJECT",
+        "i.ytimg.com": "Media", "www.youtube.com": "Google", "r1.googlevideo.com": "Media", "raw.githubusercontent.com": "Dev",
+        "repo.maven.apache.org": "Dev", "cdn-msp3.18comic.org": "Media", "i2.nhentai.net": "Media",
+        "steamcontent.com": "Game", "dl.steam.ksyna.com": "DIRECT", "t.me": "Telegram",
+        "news-client-search.apple.com": "GlobalProxy", "appleid.apple.com": "Apple",
+    }.items():
+        parts = host.split(".")
+        matches = [suffix[d] for i in range(len(parts)) if (d := ".".join(parts[i:])) in suffix]
+        if host in exact:
+            matches.append(exact[host])
+        matches.extend((len(rows), k) for pat, k in wild if fnmatch.fnmatchcase(host, pat))
+        require(matches and min(matches)[1] == want, "route regression: " + host)
+    require(rows.index("DOMAIN,accounts.google.com,Google") < rows.index(ad[0])
+            < rows.index("DOMAIN-SUFFIX,youtube.com,Google") < rows.index(direct[0]), "order")
+    print(f"OK: {len(rows)} rules, 23 groups, standalone Tailscale")
+
+
+if __name__ == "__main__":
+    import json
+    from build import read, render
+    ads = read("generated/Advertising.list").splitlines()
+    top = read("generated/Top500Direct.list").splitlines()
+    sources = json.loads(read("generated/sources.json"))
+    config = read("Heaven.conf")
+    require(config == render(ads, top, sources), "generated profile drift")
+    validate(config, ads, top, sources)

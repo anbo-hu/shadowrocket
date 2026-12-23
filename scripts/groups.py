@@ -1,0 +1,63 @@
+"""Shadowrocket groups. F and T are local subscription remarks, never URLs."""
+REGIONS = ["香港", "日本", "台湾", "新加坡", "美国"]
+AUTO = [r + "自动" for r in REGIONS]
+STATUS = r"到期|已用|剩余|重置|官网|套餐|过期|流量已"
+HIGH = r"高倍率|\*3(?:\.0+)?$|\[F\].* · 3(?:\.0+)?×$"
+NORMAL = rf"^(?!.*(?:{STATUS}|{HIGH}))"
+SOURCE = r"(?=.*(?:\[F\]|\[T\]|\|\s*(?:高倍率\s*)?\*|流量倍率[:：]|\|\s*[0-9]+\s*$))"
+
+
+def rate(value):
+    return NORMAL + rf".*(?:(?:\*|流量倍率[:：]){value}| · {value}×)$"
+
+
+LOW = rate(r"0\.[0-9]+")
+ULTRA = rate(r"0\.(?:[01][0-9]*|20*)")
+
+
+def groups():
+    rows = []
+
+    def add(name, members, pattern="", kind="select", seconds=0, tolerance=0):
+        fields = [kind, *members]
+        if seconds:
+            fields += ["url=https://connectivitycheck.gstatic.com/generate_204",
+                       f"interval={seconds}", "timeout=5"]
+        if kind == "url-test":
+            fields += [f"tolerance={tolerance}", "hidden=1"]
+        if pattern:
+            fields.append("policy-regex-filter=" + pattern)
+        rows.append(name + " = " + ",".join(fields))
+
+    # Subscription binding uses the user-local remarks. Keep them distinct from group names.
+    both = ["T-source", "F-source", "use=true"]
+    all_nodes = NORMAL + SOURCE + ".*$"
+    five = NORMAL + SOURCE + ".*(" + "|".join(REGIONS) + ").*$"
+    vendors = ["Flybit", "trojanflare"]
+    common = ["GlobalProxy", "Auto", "Fallback"]
+    economy = ["低倍率", "低倍率自动", "超低倍率自动"]
+    ai = ["美国自动", "日本自动", "新加坡自动", "GlobalProxy", "高倍率"]
+    ai_filter = NORMAL + SOURCE + ".*(美国|日本|新加坡).*$"
+    add("GlobalProxy", ["美国自动", "Auto", "Fallback", *AUTO[:-1], "低倍率", "高倍率", *vendors], all_nodes)
+    add("AI", ai, ai_filter)
+    add("Google", ["AI", *ai], ai_filter)
+    add("Dev", ["美国自动", *AUTO[:-1], *common, *economy, *vendors], all_nodes)
+    add("Media", ["美国自动", *economy[:2], *AUTO[:-1], "超低倍率自动", "Google", *common, *vendors], all_nodes)
+    add("Telegram", ["新加坡自动", "香港自动", "日本自动", "GlobalProxy"], NORMAL + SOURCE + ".*(香港|日本|新加坡).*$")
+    add("Game", ["DIRECT", *AUTO, *common, "低倍率", "高倍率", *vendors], all_nodes)
+    for name in ("Microsoft", "Apple"):
+        add(name, ["DIRECT", *AUTO, *common, *vendors], five)
+    add("低倍率", both, LOW)
+    add("高倍率", ["F-source", "use=true"], rf"^(?!.*(?:{STATUS})).*(?:{HIGH}).*$")
+    for vendor, label in zip(vendors, ("F-source", "T-source")):
+        add(vendor, [label, "use=true"], NORMAL + ".*$")
+    add("Fallback", ["香港自动", "日本自动", "新加坡自动", "台湾自动", "美国自动"],
+        kind="fallback", seconds=600)
+    add("Final", ["GlobalProxy", "DIRECT", *AUTO, "Auto", "Fallback", *vendors], all_nodes)
+    add("Auto", both, NORMAL + ".*(" + "|".join(REGIONS) + ").*$", "url-test", 600, 30)
+    for region, tolerance in zip(REGIONS, (20, 25, 25, 30, 50)):
+        add(region + "自动", both, NORMAL + ".*" + region + ".*$", "url-test",
+            900 if region == "美国" else 600, tolerance)
+    add("低倍率自动", both, LOW, "url-test", 900, 50)
+    add("超低倍率自动", both, ULTRA, "url-test", 1800, 100)
+    return rows

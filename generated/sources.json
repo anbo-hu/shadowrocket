@@ -1,0 +1,83 @@
+{
+  "john": {
+    "digest": "28bd74e20e2184e90f0673fdee1f5d78535bcbb73b36f7fbf8d66a2f7e6f870f",
+    "sha": "899db2414c74bad2e9bb8d1a4efa99bc00d5da50"
+  },
+  "providers": {
+    "Apple": {
+      "count": 43,
+      "digest": "438384889951117d5f432b600c4b3009583f466de7e87bbe2db865a2ac732a0c",
+      "sha": "0b6897dc17e0c513d25449c935a9694818e32f0c"
+    },
+    "AppleNews": {
+      "count": 2,
+      "digest": "ec57625e5b938396b92034c0d71eadbd0c4a1adbff8243f05d8bb97441ad1b26",
+      "sha": "0b6897dc17e0c513d25449c935a9694818e32f0c"
+    },
+    "Bing": {
+      "count": 9,
+      "digest": "4b9fe5e5f0cef4c4b09a2e109ca4db00f1cc67ec45aae5c50fca3bdb72b61968",
+      "sha": "0b6897dc17e0c513d25449c935a9694818e32f0c"
+    },
+    "Docker": {
+      "count": 7,
+      "digest": "2a608ae68e9984677e76da00cf5d76a361e112e75fe5a5d27c65a5117aeadb31",
+      "sha": "0b6897dc17e0c513d25449c935a9694818e32f0c"
+    },
+    "Game": {
+      "count": 612,
+      "digest": "63ed1092c588beb377cad51b574c921ca113a880752b6c0b8c96b9ecc7f13366",
+      "sha": "0b6897dc17e0c513d25449c935a9694818e32f0c"
+    },
+    "GitHub": {
+      "count": 31,
+      "digest": "ced8ab0ecda5775d04ec8ee6a57b282181108565331a6a1d85e9a26fee25d79b",
+      "sha": "0b6897dc17e0c513d25449c935a9694818e32f0c"
+    },
+    "Google": {
+      "count": 698,
+      "digest": "c6efe08ab4c0a12ddba20f5e75abfba2dd63a42b810f8cb5c303433a38e93b73",
+      "sha": "0b6897dc17e0c513d25449c935a9694818e32f0c"
+    },
+    "Microsoft": {
+      "count": 671,
+      "digest": "22df1a1017ad5d41755bf020ca8eb9afeedc7bdc2c649ed2074b255227a7ed8e",
+      "sha": "0b6897dc17e0c513d25449c935a9694818e32f0c"
+    },
+    "OneDrive": {
+      "count": 16,
+      "digest": "9352a648b6a170ec902f4683a9002634e66e776c8362334757bb5ba115f6d3b6",
+      "sha": "0b6897dc17e0c513d25449c935a9694818e32f0c"
+    },
+    "Steam": {
+      "count": 69,
+      "digest": "290ebccc4be56defc7d36f85d8c9777101548a4f2147ca29fe50b794c6a8dec7",
+      "sha": "0b6897dc17e0c513d25449c935a9694818e32f0c"
+    },
+    "SteamCN": {
+      "count": 17,
+      "digest": "82c144434e9199c524d95caa8e3659c9f6f1de9fd23b223a58b5d3c821923936",
+      "sha": "0b6897dc17e0c513d25449c935a9694818e32f0c"
+    },
+    "Telegram": {
+      "count": 40,
+      "digest": "09f093cce5b3e2994147a2640e03040aac75e1db7bf2103fd1c9a2509b0176ab",
+      "sha": "0b6897dc17e0c513d25449c935a9694818e32f0c"
+    },
+    "Xbox": {
+      "count": 42,
+      "digest": "8112c4b70412939a028de87b4c871e40b62aa30eda197034a55b5980297af134",
+      "sha": "0b6897dc17e0c513d25449c935a9694818e32f0c"
+    },
+    "YouTube": {
+      "count": 190,
+      "digest": "f764cd91a779982225b3553ece8033c86a6545f4990f5fefd356805de962aee9",
+      "sha": "0b6897dc17e0c513d25449c935a9694818e32f0c"
+    },
+    "iCloud": {
+      "count": 61,
+      "digest": "e34e2c63cb431ab0a1838d218aba4d8ddb102774f49727f3de44bc8261227475",
+      "sha": "0b6897dc17e0c513d25449c935a9694818e32f0c"
+    }
+  }
+}

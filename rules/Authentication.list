@@ -1,0 +1,14 @@
+DOMAIN,accounts.google.com,Google
+DOMAIN,oauth2.googleapis.com,Google
+DOMAIN,aistudio.google.com,Google
+DOMAIN,youtubei.googleapis.com,Google
+DOMAIN,youtube.googleapis.com,Google
+DOMAIN,login.live.com,Microsoft
+DOMAIN,login.microsoftonline.com,Microsoft
+DOMAIN-SUFFIX,auth.xboxlive.com,Microsoft
+DOMAIN,api.minecraftservices.com,Microsoft
+DOMAIN,authserver.mojang.com,Microsoft
+DOMAIN,sessionserver.mojang.com,Microsoft
+DOMAIN,auth.openai.com,AI
+DOMAIN,auth0.openai.com,AI
+DOMAIN,auth.anthropic.com,AI

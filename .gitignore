@@ -1,0 +1,8 @@
+__pycache__/
+*.py[cod]
+.env*
+private/
+*.local.conf
+*.mobileconfig
+*.p12
+*.key
