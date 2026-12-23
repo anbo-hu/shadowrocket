@@ -11,6 +11,10 @@ def require(ok, reason):
 
 def check_groups(text):
     from groups import DEFAULTS
+    services = "GlobalProxy AI Google Dev Media Telegram Game Microsoft Apple Final".split()
+    manual = [name + " 手选" for name in services]
+    extra = ["低倍率", "高倍率", "Flybit", "trojanflare", "Fallback"]
+    automatic = "Auto 香港自动 日本自动 台湾自动 新加坡自动 美国自动 低倍率自动 超低倍率自动".split()
     graph = {}
     selections = {}
     patterns = {}
@@ -22,6 +26,17 @@ def check_groups(text):
         graph[name] = [x for x in items if "=" not in x]
         opts = dict(x.split("=", 1) for x in items if "=" in x)
         require(len(opts) + len(graph[name]) == len(items), "duplicate option")
+        expected = "url-test" if name in automatic else "fallback" if name == "Fallback" else "select"
+        require(kind == expected, "group type: " + name)
+        require(len(set(graph[name])) == len(graph[name]), "duplicate member")
+        if name in services:
+            require(set(opts) == {"select", "policy-select-name"} and opts["select"] == "0",
+                    "static selector options: " + name)
+            require([x for x in graph[name] if x.endswith(" 手选")] == [name + " 手选"],
+                    "manual link: " + name)
+        elif name != "Fallback":
+            require(opts.get("use") == "true" and "policy-regex-filter" in opts,
+                    "subscription filter: " + name)
         if kind == "select":
             selections[name] = opts.get("policy-select-name")
         else:
@@ -36,7 +51,8 @@ def check_groups(text):
         if opts.get("hidden") == "1":
             hidden.add(name)
         require((kind == "url-test") == (name in hidden), "automatic visibility")
-    require(len(graph) == 23 and len(hidden) == 8 and "Download" not in graph, "group inventory")
+    require(list(graph) == services + manual + extra + automatic and hidden == set(automatic),
+            "group inventory or order")
     done = {"DIRECT"}
 
     def visit(name, trail):
@@ -53,9 +69,10 @@ def check_groups(text):
     for name, choice in selections.items():
         if choice in graph or choice == "DIRECT":
             require(choice in graph[name], "missing default member: " + name)
+            require(graph[name][0] == choice, "default order: " + name)
         else:
             require(name in patterns and patterns[name].search(choice), "filtered default: " + name)
-    require(graph["Google"][0] == "AI" and "Google" in graph["Media"], "account links")
+    require(graph["Google"][:2] == ["Google 手选", "AI"] and "Google" in graph["Media"], "account links")
     for name in ("Dev", "Media"):
         require({"低倍率自动", "超低倍率自动"} <= set(graph[name]), "economy entry missing")
     for rate, low, ultra in [("0.1", True, True), ("0.20", True, True),
@@ -69,10 +86,20 @@ def check_groups(text):
     for name, pattern in patterns.items():
         require(not pattern.search("日本 | 订阅剩余 | *0.2"), "status included")
         require(bool(pattern.search("香港 | 21 | 高倍率 *3")) == (name == "高倍率"), "high leak")
-    require(not patterns["AI"].search("香港 | 02") and patterns["AI"].search("美国 | 03"),
+    require(not patterns["AI 手选"].search("香港 | 02") and patterns["AI 手选"].search("美国 | 03"),
             "AI regions")
-    require(not patterns["Telegram"].search("美国 | 03"), "Telegram regions")
-    return set(graph)
+    require(not patterns["Telegram 手选"].search("美国 | 03"), "Telegram regions")
+    five = {"香港", "日本", "台湾", "新加坡", "美国"}
+    regions = {"AI": {"美国", "日本", "新加坡"}, "Google": {"美国", "日本", "新加坡"},
+               "Telegram": {"香港", "日本", "新加坡"}, "Apple": five, "Microsoft": five}
+    for service in services:
+        pattern = patterns[service + " 手选"]
+        allowed = regions.get(service)
+        for region in sorted(five | {"荷兰"}):
+            for label in (region + " | 01", region + "-XX-1-:1"):
+                require(bool(pattern.search(label)) == (allowed is None or region in allowed),
+                        "manual region: " + service)
+    return set(graph) - set(manual)
 
 
 def validate(profile, ad, direct, lock):
@@ -169,7 +196,7 @@ def validate(profile, ad, direct, lock):
         require(matches and min(matches)[1] == want, "route regression: " + host)
     require(rows.index("DOMAIN,accounts.google.com,Google") < rows.index(ad[0])
             < rows.index("DOMAIN-SUFFIX,youtube.com,Google") < rows.index(direct[0]), "order")
-    print(f"OK: {len(rows)} rules, 23 groups, standalone Tailscale")
+    print(f"OK: {len(rows)} rules, 25 visible + 8 hidden groups, standalone Tailscale")
 
 
 if __name__ == "__main__":

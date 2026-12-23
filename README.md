@@ -9,13 +9,15 @@
 3. 按 [网络与策略组设置](docs/Settings.md) 检查节点、UDP、隧道开关和系统权限。先确认两组订阅都有节点，再从首页路牌进入代理分组，核对手动组默认选择。启用 VPN 后检查规则集是否加载完成。
 4. 参照 [验收及排障](docs/Troubleshooting.md) 在 Wi-Fi 和蜂窝网络上分别检查。需要远程串流时按 [Tailscale 切换说明](docs/Tailscale.md) 操作。
 
+从 C1 测试版迁移时，更新并启用上面的正式 Heaven.conf。测试分支不跟随每日刷新。要为 Dev 固定节点，先在分组总览的「Dev 手选」选节点，再回到「Dev」选「Dev 手选」。
+
 仅需要本地旁路和防泄露设置时，可以将 [DNS-AntiLeak.sgmodule](https://raw.githubusercontent.com/anbo-hu/shadowrocket/master/DNS-AntiLeak.sgmodule) 单独用于其他兼容配置。Heaven.conf 构建时已经合入该模块，不要重复启用。切回旧配置时按原状恢复模块。注意检查旧配置是否含有冲突的 bypass-tun、NAT64 排除和 DNS 回退。
 
 ## 配置结构
 
 - [DNS-AntiLeak.sgmodule](DNS-AntiLeak.sgmodule) 管理隧道排除、回环、本地组播、代理 DNS、UDP 和公网 IPv6 限制。
 - [rules](rules) 保存带策略的本地规则片段。认证例外先于广告，精确业务先于外部列表。YouTube 网页和 API 走 Google，视频和缩略图走 Media。Netflix 保持整站 Media。开发下载跟随 Dev，暂不设置 Download。
-- [scripts/groups.py](scripts/groups.py) 生成 15 个可见组和 8 个请求隐藏的自动组。测速依据延迟，无法保证吞吐、地区解锁或公网 IP 固定。
+- [scripts/groups.py](scripts/groups.py) 按顺序生成 10 个业务组、10 个同名手选组和 5 个辅助组，共 25 个可见组。另有 8 个隐藏自动组。测速依据延迟，无法保证吞吐、地区解锁或公网 IP 固定。
 - [生成来源](generated/sources.json) 记录上游提交和文件 SHA-256。广告和 Top500 直连片段内嵌于主配置，15 份第三方业务列表用固定提交的 HTTPS 链接加载。首次联网需要能访问 GitHub Raw。
 - [更新与审计](docs/Maintenance.md) 说明每日构建、回退、上游信任边界和离线复现。
 

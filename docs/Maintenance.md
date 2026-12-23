@@ -17,4 +17,6 @@ GitHub Actions 在 UTC 01:37（北京时间 09:37）计划运行，也可以从 
 
 Blackmatrix7 逐文件锁定到已下载的 master 提交，内容未变保留原引用。审计能发现格式错误、异常缩减、部分超宽规则、显式后缀冲突及代表性命中回归。上游摘要用于追踪变化，无法替代对内容的信任。并未模拟 Shadowrocket 的完整规则引擎、远程列表内部交叉匹配、DNS 或系统路由。上游不可达或检查失败时不发布。不要通过放宽断言强行更新。
 
+正式版采用 C1 的独立手选组。业务组只列固定策略，节点过滤放在独立手选组。在真机测试中，混写会导致自动组和 DIRECT 选择异常。修改 scripts/groups.py 时同步检查 scripts/audit.py 的分组顺序、可见性和订阅范围，以及 scripts/test_profile.py 的 Windows 选择快照。每日任务按仓库默认值生成，不连接桌面控制器。
+
 修改 DNS-AntiLeak.sgmodule、rules 或 scripts/groups.py 后重建主配置。修改直连覆盖范围时执行 --update 重新过滤 Top500。源码与生成结果一起审查。若更新有问题，在 GitHub 历史选择已知可用的提交，将 Raw URL 中 master 替换为该提交完整 SHA 导入。暂停计划任务，修复后再恢复。不要提交本机导出、订阅信息、私钥或访问日志。

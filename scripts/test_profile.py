@@ -16,7 +16,7 @@ class ProfileTests(unittest.TestCase):
         cls.profile = read("Heaven.conf")
 
     def reject(self, before, after, message):
-        self.assertIn(before, self.profile)
+        self.assertTrue(before in self.profile, f"missing test target {before!r}")
         with self.assertRaisesRegex(ValueError, message):
             validate(self.profile.replace(before, after, 1), self.ad, self.direct, self.lock)
 
@@ -26,24 +26,56 @@ class ProfileTests(unittest.TestCase):
     def test_windows_selections(self):
         self.reject("policy-select-name=美国-US-2-:1", "policy-select-name=新加坡自动", "selection drift")
         self.reject("Microsoft = select,DIRECT,", "Microsoft = select,", "missing default member")
-        self.reject("policy-select-name=美国自动,", "", "selection drift")
-        self.reject("AI = select,美国自动", "AI = select,美国自动,policy-select-name=AI", "duplicate option")
+        self.reject(",policy-select-name=美国自动", "", "static selector options")
+        self.reject("AI = select,AI 手选", "AI = select,AI 手选,policy-select-name=AI", "duplicate option")
+
+    def test_static_and_manual_separation(self):
+        self.reject("Dev = select,", "Dev = select,policy-regex-filter=.*,", "static selector")
+        self.reject("Dev = select,美国自动,Dev 手选", "Dev = select,美国自动,Media 手选", "manual link")
+        self.reject("Dev 手选 = select,", "Dev 手选 = select,hidden=1,", "automatic visibility")
+        self.reject("AI 手选 = select,T-source,F-source", "AI 手选 = select,F-source",
+                    "subscription scope")
+        self.reject("Apple = select,DIRECT,Apple 手选", "Apple = select,Apple 手选,DIRECT",
+                    "default order")
+        self.reject("select=0", "select=1", "static selector")
+        rows = groups()
+        rows[10], rows[11] = rows[11], rows[10]
+        with self.assertRaisesRegex(ValueError, "group inventory or order"):
+            check_groups("\n".join(rows))
+
+    def test_manual_scope(self):
+        self.reject("DOMAIN,accounts.google.com,Google", "DOMAIN,accounts.google.com,Google 手选",
+                    "invalid rule target")
+        self.reject(".*(美国|日本|新加坡).*$", ".*(美国|新加坡).*$", "manual region")
+
+    def test_resolved_windows_defaults(self):
+        selected = dict(re.findall(r"^(.+?) = select,.*?policy-select-name=([^,\n]+)",
+                                   self.profile, re.M))
+        us = "美国-US-2-:1"
+        expected = {"GlobalProxy": "美国自动", "AI": us, "Google": us, "Game": us,
+                    "Dev": "美国自动", "Media": "美国自动", "Telegram": "新加坡自动",
+                    "Microsoft": "DIRECT", "Apple": "DIRECT", "Final": "GlobalProxy",
+                    "低倍率": "日本-OS-2-:0.6", "高倍率": "🇭🇰 香港 | 21 | 高倍率 *3",
+                    "Flybit": "🇺🇸 美国 | 03", "trojanflare": us}
+        resolved = {k: selected[v] if v.endswith(" 手选") else v
+                    for k, v in selected.items() if not k.endswith(" 手选")}
+        self.assertEqual(resolved, expected)
 
     def test_mobile_labels(self):
         filters = {s.split(" = ")[0]: re.compile(s.split("policy-regex-filter=")[1])
                    for s in groups() if "policy-regex-filter=" in s}
         for label in ("美国-US-2-:1", "日本-TY-5-HY2-:1", "日本-FW-JP3-:0.6", "新加坡-SG-1-:1"):
             for name in ("AI", "Google", "Dev", "Media", "Game", "GlobalProxy", "Final"):
-                self.assertRegex(label, filters[name])
+                self.assertRegex(label, filters[name + " 手选"])
         for label in ("中国香港-HK-1-:0.7", "荷兰-NL-4-:0.1", "英国-UK-1-:0.9"):
             self.assertRegex(label, filters["低倍率"])
-            self.assertNotRegex(label, filters["AI"])
+            self.assertNotRegex(label, filters["AI 手选"])
         self.assertRegex("荷兰-NL-4-:0.1", filters["超低倍率自动"])
-        self.assertNotRegex("美国-US-2-:1", filters["Telegram"])
+        self.assertNotRegex("美国-US-2-:1", filters["Telegram 手选"])
         self.assertNotRegex("剩余流量-US-2-:0.1", filters["低倍率"])
 
     def test_cycle(self):
-        self.reject("AI = select,美国自动", "AI = select,Google", "cycle")
+        self.reject("AI = select,AI 手选,美国自动", "AI = select,AI 手选,Google", "cycle")
 
     def test_bad_economy(self):
         rows = groups()

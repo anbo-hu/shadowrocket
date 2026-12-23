@@ -18,12 +18,18 @@ ULTRA = rate(r"0\.(?:[01][0-9]*|20*)")
 # Match subscription remarks exactly, independent of subscription order.
 US02 = "美国-US-2-:1"
 DEFAULTS = {
-    "GlobalProxy": "美国自动", "AI": US02, "Google": US02, "Dev": "美国自动",
-    "Media": "美国自动", "Telegram": "新加坡自动", "Game": US02,
+    "GlobalProxy": "美国自动", "AI": "AI 手选", "Google": "Google 手选", "Dev": "美国自动",
+    "Media": "美国自动", "Telegram": "新加坡自动", "Game": "Game 手选",
     "Microsoft": "DIRECT", "Apple": "DIRECT", "低倍率": "日本-OS-2-:0.6",
     "高倍率": "🇭🇰 香港 | 21 | 高倍率 *3", "Flybit": "🇺🇸 美国 | 03",
     "trojanflare": US02, "Final": "GlobalProxy",
 }
+
+
+BUSINESS = ("GlobalProxy", "AI", "Google", "Dev", "Media", "Telegram",
+            "Game", "Microsoft", "Apple", "Final")
+DEFAULTS.update({name + " 手选": US02 for name in BUSINESS})
+DEFAULTS["Telegram 手选"] = DEFAULTS["低倍率"]
 
 
 def groups():
@@ -37,6 +43,8 @@ def groups():
         if kind == "url-test":
             fields += [f"tolerance={tolerance}", "hidden=1"]
         if kind == "select":
+            if name in BUSINESS:
+                fields.append("select=0")
             fields.append("policy-select-name=" + DEFAULTS[name])
         if pattern:
             fields.append("policy-regex-filter=" + pattern)
@@ -51,22 +59,36 @@ def groups():
     economy = ["低倍率", "低倍率自动", "超低倍率自动"]
     ai = ["美国自动", "日本自动", "新加坡自动", "GlobalProxy", "高倍率"]
     ai_filter = NORMAL + SOURCE + ".*(美国|日本|新加坡).*$"
-    add("GlobalProxy", ["美国自动", "Auto", "Fallback", *AUTO[:-1], "低倍率", "高倍率", *vendors], all_nodes)
-    add("AI", ai, ai_filter)
-    add("Google", ["AI", *ai], ai_filter)
-    add("Dev", ["美国自动", *AUTO[:-1], *common, *economy, *vendors], all_nodes)
-    add("Media", ["美国自动", *economy[:2], *AUTO[:-1], "超低倍率自动", "Google", *common, *vendors], all_nodes)
-    add("Telegram", ["新加坡自动", "香港自动", "日本自动", "GlobalProxy"], NORMAL + SOURCE + ".*(香港|日本|新加坡).*$")
-    add("Game", ["DIRECT", *AUTO, *common, "低倍率", "高倍率", *vendors], all_nodes)
+    # Shadowrocket can drop static choices when a selector also filters nodes.
+    # Keep the first member and the named default in agreement on fresh imports.
+    filters = {}
+
+    def service(name, members, pattern):
+        manual = name + " 手选"
+        default = DEFAULTS[name]
+        choices = [default, *[m for m in [manual, *members] if m != default]]
+        add(name, choices)
+        filters[name] = pattern
+
+    service("GlobalProxy", ["美国自动", "Auto", "Fallback", *AUTO[:-1], "低倍率", "高倍率", *vendors], all_nodes)
+    service("AI", ai, ai_filter)
+    service("Google", ["AI", *ai], ai_filter)
+    service("Dev", ["美国自动", *AUTO[:-1], *common, *economy, *vendors], all_nodes)
+    service("Media", ["美国自动", *economy[:2], *AUTO[:-1], "超低倍率自动", "Google", *common, *vendors], all_nodes)
+    service("Telegram", ["新加坡自动", "香港自动", "日本自动", "GlobalProxy"], NORMAL + SOURCE + ".*(香港|日本|新加坡).*$")
+    service("Game", ["DIRECT", *AUTO, *common, "低倍率", "高倍率", *vendors], all_nodes)
     for name in ("Microsoft", "Apple"):
-        add(name, ["DIRECT", *AUTO, *common, *vendors], five)
+        service(name, ["DIRECT", *AUTO, *common, *vendors], five)
+    service("Final", ["GlobalProxy", "DIRECT", *AUTO, "Auto", "Fallback", *vendors], all_nodes)
+    for name in BUSINESS:
+        add(name + " 手选", both, filters[name])
+
     add("低倍率", both, LOW)
     add("高倍率", ["F-source", "use=true"], rf"^(?!.*(?:{STATUS})).*(?:{HIGH}).*$")
     for vendor, label in zip(vendors, ("F-source", "T-source")):
         add(vendor, [label, "use=true"], NORMAL + ".*$")
     add("Fallback", ["香港自动", "日本自动", "新加坡自动", "台湾自动", "美国自动"],
         kind="fallback", seconds=600)
-    add("Final", ["GlobalProxy", "DIRECT", *AUTO, "Auto", "Fallback", *vendors], all_nodes)
     add("Auto", both, NORMAL + ".*(" + "|".join(REGIONS) + ").*$", "url-test", 600, 30)
     for region, tolerance in zip(REGIONS, (20, 25, 25, 30, 50)):
         add(region + "自动", both, NORMAL + ".*" + region + ".*$", "url-test",
