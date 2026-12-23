@@ -10,7 +10,9 @@ def require(ok, reason):
 
 
 def check_groups(text):
+    from groups import DEFAULTS
     graph = {}
+    selections = {}
     patterns = {}
     hidden = set()
     for line in text.strip().splitlines():
@@ -19,6 +21,11 @@ def check_groups(text):
         kind, *items = spec.split(",")
         graph[name] = [x for x in items if "=" not in x]
         opts = dict(x.split("=", 1) for x in items if "=" in x)
+        require(len(opts) + len(graph[name]) == len(items), "duplicate option")
+        if kind == "select":
+            selections[name] = opts.get("policy-select-name")
+        else:
+            require("policy-select-name" not in opts, "automatic selection pinned")
         if opts.get("use") == "true":
             require(set(graph[name]) == ({"F-source"} if name in {"高倍率", "Flybit"} else
                     {"T-source"} if name == "trojanflare" else {"F-source", "T-source"}),
@@ -42,6 +49,12 @@ def check_groups(text):
 
     for name in graph:
         visit(name, set())
+    require(selections == DEFAULTS, "selection drift")
+    for name, choice in selections.items():
+        if choice in graph or choice == "DIRECT":
+            require(choice in graph[name], "missing default member: " + name)
+        else:
+            require(name in patterns and patterns[name].search(choice), "filtered default: " + name)
     require(graph["Google"][0] == "AI" and "Google" in graph["Media"], "account links")
     for name in ("Dev", "Media"):
         require({"低倍率自动", "超低倍率自动"} <= set(graph[name]), "economy entry missing")
@@ -49,6 +62,7 @@ def check_groups(text):
                              ("0.201", True, False), ("0.6", True, False),
                              ("0.9", True, False), ("1.0", False, False), ("3", False, False)]:
         for label in ("日本 | 11 | *" + rate, "日本-OS-02-流量倍率：" + rate,
+                      "日本-OS-2-:" + rate, "日本-FW-JP3-:" + rate,
                       "日本 [T] OS-02 · " + rate + "×"):
             for name, expected in (("低倍率", low), ("低倍率自动", low), ("超低倍率自动", ultra)):
                 require(bool(patterns[name].search(label)) == expected, "rate boundary: " + name)

@@ -4,15 +4,26 @@ AUTO = [r + "自动" for r in REGIONS]
 STATUS = r"到期|已用|剩余|重置|官网|套餐|过期|流量已"
 HIGH = r"高倍率|\*3(?:\.0+)?$|\[F\].* · 3(?:\.0+)?×$"
 NORMAL = rf"^(?!.*(?:{STATUS}|{HIGH}))"
-SOURCE = r"(?=.*(?:\[F\]|\[T\]|\|\s*(?:高倍率\s*)?\*|流量倍率[:：]|\|\s*[0-9]+\s*$))"
+SOURCE = r"(?=.*(?:\[F\]|\[T\]|\|\s*(?:高倍率\s*)?\*|流量倍率[:：]|\|\s*[0-9]+\s*$|-[A-Za-z0-9-]+-[:：][0-9]+(?:\.[0-9]+)?$))"
 
 
 def rate(value):
-    return NORMAL + rf".*(?:(?:\*|流量倍率[:：]){value}| · {value}×)$"
+    return NORMAL + rf".*(?:(?:\*|流量倍率[:：]|-[A-Za-z0-9-]+-[:：]){value}| · {value}×)$"
 
 
 LOW = rate(r"0\.[0-9]+")
 ULTRA = rate(r"0\.(?:[01][0-9]*|20*)")
+
+
+# Match subscription remarks exactly, independent of subscription order.
+US02 = "美国-US-2-:1"
+DEFAULTS = {
+    "GlobalProxy": "美国自动", "AI": US02, "Google": US02, "Dev": "美国自动",
+    "Media": "美国自动", "Telegram": "新加坡自动", "Game": US02,
+    "Microsoft": "DIRECT", "Apple": "DIRECT", "低倍率": "日本-OS-2-:0.6",
+    "高倍率": "🇭🇰 香港 | 21 | 高倍率 *3", "Flybit": "🇺🇸 美国 | 03",
+    "trojanflare": US02, "Final": "GlobalProxy",
+}
 
 
 def groups():
@@ -25,6 +36,8 @@ def groups():
                        f"interval={seconds}", "timeout=5"]
         if kind == "url-test":
             fields += [f"tolerance={tolerance}", "hidden=1"]
+        if kind == "select":
+            fields.append("policy-select-name=" + DEFAULTS[name])
         if pattern:
             fields.append("policy-regex-filter=" + pattern)
         rows.append(name + " = " + ",".join(fields))

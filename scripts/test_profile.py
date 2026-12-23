@@ -1,4 +1,5 @@
 import json
+import re
 import unittest
 
 from audit import check_groups, validate
@@ -21,6 +22,25 @@ class ProfileTests(unittest.TestCase):
 
     def test_reproduce(self):
         self.assertEqual(render(self.ad, self.direct, self.lock), self.profile)
+
+    def test_windows_selections(self):
+        self.reject("policy-select-name=美国-US-2-:1", "policy-select-name=新加坡自动", "selection drift")
+        self.reject("Microsoft = select,DIRECT,", "Microsoft = select,", "missing default member")
+        self.reject("policy-select-name=美国自动,", "", "selection drift")
+        self.reject("AI = select,美国自动", "AI = select,美国自动,policy-select-name=AI", "duplicate option")
+
+    def test_mobile_labels(self):
+        filters = {s.split(" = ")[0]: re.compile(s.split("policy-regex-filter=")[1])
+                   for s in groups() if "policy-regex-filter=" in s}
+        for label in ("美国-US-2-:1", "日本-TY-5-HY2-:1", "日本-FW-JP3-:0.6", "新加坡-SG-1-:1"):
+            for name in ("AI", "Google", "Dev", "Media", "Game", "GlobalProxy", "Final"):
+                self.assertRegex(label, filters[name])
+        for label in ("中国香港-HK-1-:0.7", "荷兰-NL-4-:0.1", "英国-UK-1-:0.9"):
+            self.assertRegex(label, filters["低倍率"])
+            self.assertNotRegex(label, filters["AI"])
+        self.assertRegex("荷兰-NL-4-:0.1", filters["超低倍率自动"])
+        self.assertNotRegex("美国-US-2-:1", filters["Telegram"])
+        self.assertNotRegex("剩余流量-US-2-:0.1", filters["低倍率"])
 
     def test_cycle(self):
         self.reject("AI = select,美国自动", "AI = select,Google", "cycle")

@@ -1,12 +1,12 @@
 # Heaven · Shadowrocket
 
-适用于 iPhone 和 iPad 的双订阅白名单配置。国内地址和局域网优先直连，未匹配流量交给 Final。远程串流使用独立 Tailscale App。配置不包含节点、订阅地址、证书或设备信息。
+适用于 iPhone 和 iPad 的双订阅白名单配置。国内地址和局域网优先直连，未匹配流量交给 Final。远程串流使用独立 Tailscale App。配置包含默认节点显示名，不包含节点连接参数、订阅地址、证书或设备信息。
 
 ## 导入
 
 1. 在 Shadowrocket 首页分别添加两份自己的订阅。将 Flybit 订阅的备注设为 `F-source`，trojanflare 设为 `T-source`。保留中文地区、倍率和编号。不要向任何公共仓库提交私人订阅。
 2. 暂时关闭旧的 DNS-AntiLeak 模块和其他会覆写 DNS、路由、广告规则的模块，保留旧配置以便回切。选择「配置 → +」，导入 [Heaven.conf](https://raw.githubusercontent.com/anbo-hu/shadowrocket/master/Heaven.conf)，激活并将首页全局路由设为「配置」。
-3. 按 [网络与策略组设置](docs/Settings.md) 检查节点、UDP、隧道开关和系统权限。先确认两组订阅都有节点，再将 AI 固定到常用节点。启用 VPN 后检查规则集是否加载完成。
+3. 按 [网络与策略组设置](docs/Settings.md) 检查节点、UDP、隧道开关和系统权限。先确认两组订阅都有节点，再从首页路牌进入代理分组，核对手动组默认选择。启用 VPN 后检查规则集是否加载完成。
 4. 参照 [验收及排障](docs/Troubleshooting.md) 在 Wi-Fi 和蜂窝网络上分别检查。需要远程串流时按 [Tailscale 切换说明](docs/Tailscale.md) 操作。
 
 仅需要本地旁路和防泄露设置时，可以将 [DNS-AntiLeak.sgmodule](https://raw.githubusercontent.com/anbo-hu/shadowrocket/master/DNS-AntiLeak.sgmodule) 单独用于其他兼容配置。Heaven.conf 构建时已经合入该模块，不要重复启用。切回旧配置时按原状恢复模块。注意检查旧配置是否含有冲突的 bypass-tun、NAT64 排除和 DNS 回退。
