@@ -101,9 +101,29 @@ class ProfileTests(unittest.TestCase):
     def test_scope(self):
         self.assertNotIn("[Proxy]", self.profile)
         self.assertNotIn("Download =", self.profile)
-        self.assertNotIn("DOMAIN-SUFFIX,18comic.org,Media", self.profile)
-        self.assertNotIn("DOMAIN-SUFFIX,nhentai.net,Media", self.profile)
         self.assertNotRegex(self.profile, r"(?im)^DOMAIN-SUFFIX,(stripe\.com|auth0\.com),AI")
+
+    def test_comics(self):
+        rows = self.profile.splitlines()
+        comics = (
+            "18comic.org jmdanjonproxy.vip jmapiproxy2.cc jmcomic.me e-hentai.org exhentai.org ehgt.org hath.network "
+            "nhentai.net mangadex.org mangadex.network webtoons.com comic.naver.com webtoon-phinf.pstatic.net "
+            "picacomic.com diwodiwo.xyz pixiv.net pximg.net copymanga.tv mangacopy.com mangafuna.xyz "
+            "manhuagui.com baozimh.com baozicdn.com komiic.com colamanga.com mangabz.com"
+        )
+        start = rows.index(self.ad[-1])
+        end = next(i for i, row in enumerate(rows) if row.startswith("RULE-SET,"))
+        for domain in comics.split():
+            rule = f"DOMAIN-SUFFIX,{domain},Media"
+            self.assertEqual(rows.count(rule), 1, domain)
+            self.assertIn(rule, rows[start:end])
+        unrelated = (
+            "qq.com ac.qq.com bilibili.com manga.bilibili.com hdslb.com qpic.cn pstatic.net naver.com "
+            "kuaikanmanhua.com kkmh.com dmzj.com zaimanhua.com dm5.com manhuaren.com manhuatai.com kanman.com"
+        )
+        for domain in unrelated.split():
+            self.assertNotIn(f"DOMAIN-SUFFIX,{domain},Media", rows)
+        self.reject("DOMAIN-SUFFIX,nhentai.net,Media", "DOMAIN,i2.nhentai.net,Media", "route regression")
 
     def test_extraction(self):
         text = ("[Rule]\nIP-CIDR,192.0.2.1/32,Reject\n# top500 direct list update time: example\n"

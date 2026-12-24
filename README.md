@@ -16,7 +16,9 @@
 ## 配置结构
 
 - [DNS-AntiLeak.sgmodule](DNS-AntiLeak.sgmodule) 管理隧道排除、回环、本地组播、代理 DNS、UDP 和公网 IPv6 限制。
-- [rules](rules) 保存带策略的本地规则片段。认证例外先于广告，精确业务先于外部列表。YouTube 网页和 API 走 Google，视频和缩略图走 Media。Netflix 保持整站 Media。开发下载跟随 Dev，暂不设置 Download。
+- [rules](rules) 保存带策略的本地规则片段。认证例外先于广告，精确业务先于外部列表。YouTube 网页和 API 走 Google，视频和缩略图走 Media。Netflix 保持整站 Media。
+- 漫画平台按[域名清单](rules/Media.list)整站走 Media，包括 JM、E-Hentai / ExHentai、nhentai、MangaDex、WEBTOON、哔咔、Pixiv、拷贝漫画、漫画柜、包子漫画、Komiic、ColaManga 和 MangaBZ。保留前置广告拦截，不新增大陆漫画平台。
+- 开发下载跟随 Dev，暂不设置 Download。
 - [scripts/groups.py](scripts/groups.py) 按顺序生成 10 个业务组、10 个同名手选组和 5 个辅助组，共 25 个可见组。另有 8 个隐藏自动组。测速依据延迟，无法保证吞吐、地区解锁或公网 IP 固定。
 - [生成来源](generated/sources.json) 记录上游提交和文件 SHA-256。广告和 Top500 直连片段内嵌于主配置，15 份第三方业务列表用固定提交的 HTTPS 链接加载。首次联网需要能访问 GitHub Raw。
 - [更新与审计](docs/Maintenance.md) 说明每日构建、回退、上游信任边界和离线复现。
