@@ -31,7 +31,7 @@ class ProfileTests(unittest.TestCase):
 
     def test_static_and_manual_separation(self):
         self.reject("Dev = select,", "Dev = select,policy-regex-filter=.*,", "static selector")
-        self.reject("Dev = select,美国自动,Dev 手选", "Dev = select,美国自动,Media 手选", "manual link")
+        self.reject("Dev = select,Dev 手选,美国自动", "Dev = select,Media 手选,美国自动", "manual link")
         self.reject("Dev 手选 = select,", "Dev 手选 = select,hidden=1,", "automatic visibility")
         self.reject("AI 手选 = select,T-source,F-source", "AI 手选 = select,F-source",
                     "subscription scope")
@@ -52,14 +52,29 @@ class ProfileTests(unittest.TestCase):
         selected = dict(re.findall(r"^(.+?) = select,.*?policy-select-name=([^,\n]+)",
                                    self.profile, re.M))
         us = "美国-US-2-:1"
-        expected = {"GlobalProxy": "美国自动", "AI": us, "Google": us, "Game": us,
-                    "Dev": "美国自动", "Media": "美国自动", "Telegram": "新加坡自动",
+        expected = {"GlobalProxy": "美国自动", "AI": us, "Google": "AI", "Game": "香港自动",
+                    "Dev": "🇺🇸 美国 | 03", "Download": "低倍率自动", "Media": "美国自动", "Telegram": "新加坡自动",
                     "Microsoft": "DIRECT", "Apple": "DIRECT", "Final": "GlobalProxy",
                     "低倍率": "日本-OS-2-:0.6", "高倍率": "🇭🇰 香港 | 21 | 高倍率 *3",
                     "Flybit": "🇺🇸 美国 | 03", "trojanflare": us}
         resolved = {k: selected[v] if v.endswith(" 手选") else v
                     for k, v in selected.items() if not k.endswith(" 手选")}
         self.assertEqual(resolved, expected)
+
+    def test_download_and_high_rate(self):
+        self.reject("Download = select,低倍率自动,Download 手选",
+                    "Download = select,Download 手选,低倍率自动", "default order")
+        self.reject("DOMAIN,release-assets.githubusercontent.com,Download",
+                    "DOMAIN,release-assets.githubusercontent.com,Dev", "route regression")
+        self.reject("AI-Fallback = fallback,美国自动", "AI-Fallback = fallback,高倍率", "AI fallback")
+        patterns = {s.split(" = ")[0]: re.compile(s.split("policy-regex-filter=")[1])
+                    for s in groups() if "policy-regex-filter=" in s}
+        for rate in ("0.2", "1", "1.00", "1.01", "1.5", "2", "3.0", "10"):
+            for label in (f"日本 | 21 | *{rate}", f"日本-OS-2-:{rate}",
+                          f"日本-OS-2-流量倍率：{rate}", f"日本 [T] OS-02 · {rate}×"):
+                self.assertRegex(label, patterns["Download 手选"])
+                self.assertEqual(bool(patterns["高倍率"].search(label)), float(rate) > 1)
+                self.assertEqual(bool(patterns["日本自动"].search(label)), float(rate) <= 1)
 
     def test_mobile_labels(self):
         filters = {s.split(" = ")[0]: re.compile(s.split("policy-regex-filter=")[1])
@@ -100,7 +115,7 @@ class ProfileTests(unittest.TestCase):
 
     def test_scope(self):
         self.assertNotIn("[Proxy]", self.profile)
-        self.assertNotIn("Download =", self.profile)
+        self.assertEqual(self.profile.count("\nDownload = select,低倍率自动,Download 手选,"), 1)
         self.assertNotRegex(self.profile, r"(?im)^DOMAIN-SUFFIX,(stripe\.com|auth0\.com),AI")
 
     def test_comics(self):

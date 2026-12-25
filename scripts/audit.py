@@ -11,9 +11,9 @@ def require(ok, reason):
 
 def check_groups(text):
     from groups import DEFAULTS
-    services = "GlobalProxy AI Google Dev Media Telegram Game Microsoft Apple Final".split()
+    services = "GlobalProxy AI Google Dev Download Media Telegram Game Microsoft Apple Final".split()
     manual = [name + " 手选" for name in services]
-    extra = ["低倍率", "高倍率", "Flybit", "trojanflare", "Fallback"]
+    extra = ["低倍率", "高倍率", "Flybit", "trojanflare", "Fallback", "AI-Fallback"]
     automatic = "Auto 香港自动 日本自动 台湾自动 新加坡自动 美国自动 低倍率自动 超低倍率自动".split()
     graph = {}
     selections = {}
@@ -26,7 +26,7 @@ def check_groups(text):
         graph[name] = [x for x in items if "=" not in x]
         opts = dict(x.split("=", 1) for x in items if "=" in x)
         require(len(opts) + len(graph[name]) == len(items), "duplicate option")
-        expected = "url-test" if name in automatic else "fallback" if name == "Fallback" else "select"
+        expected = "url-test" if name in automatic else "fallback" if name in ("Fallback", "AI-Fallback") else "select"
         require(kind == expected, "group type: " + name)
         require(len(set(graph[name])) == len(graph[name]), "duplicate member")
         if name in services:
@@ -34,7 +34,7 @@ def check_groups(text):
                     "static selector options: " + name)
             require([x for x in graph[name] if x.endswith(" 手选")] == [name + " 手选"],
                     "manual link: " + name)
-        elif name != "Fallback":
+        elif kind != "fallback":
             require(opts.get("use") == "true" and "policy-regex-filter" in opts,
                     "subscription filter: " + name)
         if kind == "select":
@@ -42,7 +42,7 @@ def check_groups(text):
         else:
             require("policy-select-name" not in opts, "automatic selection pinned")
         if opts.get("use") == "true":
-            require(set(graph[name]) == ({"F-source"} if name in {"高倍率", "Flybit"} else
+            require(set(graph[name]) == ({"F-source"} if name == "Flybit" else
                     {"T-source"} if name == "trojanflare" else {"F-source", "T-source"}),
                     "incorrect subscription scope")
             graph[name] = []
@@ -72,8 +72,13 @@ def check_groups(text):
             require(graph[name][0] == choice, "default order: " + name)
         else:
             require(name in patterns and patterns[name].search(choice), "filtered default: " + name)
-    require(graph["Google"][:2] == ["Google 手选", "AI"] and "Google" in graph["Media"], "account links")
-    for name in ("Dev", "Media"):
+    require(graph["Google"][:2] == ["AI", "Google 手选"] and "Google" in graph["Media"], "account links")
+    require(graph["AI-Fallback"] == ["美国自动", "日本自动", "新加坡自动"], "AI fallback")
+    require(graph["Fallback"] == ["香港自动", "日本自动", "新加坡自动", "台湾自动", "美国自动"],
+            "fallback order")
+    for name in services:
+        require("高倍率" in graph[name] and graph[name][0] != "高倍率", "high entry: " + name)
+    for name in ("Dev", "Download", "Media"):
         require({"低倍率自动", "超低倍率自动"} <= set(graph[name]), "economy entry missing")
     for rate, low, ultra in [("0.1", True, True), ("0.20", True, True),
                              ("0.201", True, False), ("0.6", True, False),
@@ -83,9 +88,6 @@ def check_groups(text):
                       "日本 [T] OS-02 · " + rate + "×"):
             for name, expected in (("低倍率", low), ("低倍率自动", low), ("超低倍率自动", ultra)):
                 require(bool(patterns[name].search(label)) == expected, "rate boundary: " + name)
-    for name, pattern in patterns.items():
-        require(not pattern.search("日本 | 订阅剩余 | *0.2"), "status included")
-        require(bool(pattern.search("香港 | 21 | 高倍率 *3")) == (name == "高倍率"), "high leak")
     require(not patterns["AI 手选"].search("香港 | 02") and patterns["AI 手选"].search("美国 | 03"),
             "AI regions")
     require(not patterns["Telegram 手选"].search("美国 | 03"), "Telegram regions")
@@ -99,6 +101,13 @@ def check_groups(text):
             for label in (region + " | 01", region + "-XX-1-:1"):
                 require(bool(pattern.search(label)) == (allowed is None or region in allowed),
                         "manual region: " + service)
+    for name, pattern in patterns.items():
+        require(not pattern.search("日本 | 订阅剩余 | *0.2"), "status included")
+        for label in ("日本 | 21 | 高倍率 *3", "日本-OS-2-:1.01", "日本 [T] OS-02 · 3×",
+                      "日本-OS-2-流量倍率：2", "日本 | 11 | *10.0"):
+            allowed = name in manual or name in ("高倍率", "Flybit", "trojanflare")
+            require(bool(pattern.search(label)) == allowed, "high rate policy: " + name)
+    require(not patterns["高倍率"].search("美国-US-2-:1.00"), "normal rate in high group")
     return set(graph) - set(manual)
 
 
@@ -175,7 +184,7 @@ def validate(profile, ad, direct, lock):
     require(remote["SteamCN"] < remote["Steam"] < remote["Game"] < remote["Microsoft"]
             and remote["Xbox"] < remote["Game"] and remote["AppleNews"] < remote["Apple"]
             and remote["YouTube"] < remote["Google"], "provider order")
-    require(rows.index("DOMAIN-SUFFIX,steamcontent.com,Game") < remote["SteamCN"]
+    require(rows.index("DOMAIN-SUFFIX,steamcontent.com,Download") < remote["SteamCN"]
             and rows.index("DOMAIN-SUFFIX,googlevideo.com,Media") < remote["YouTube"]
             and rows.index("DOMAIN,login.live.com,Microsoft") < remote["Game"], "service priority")
     # Explicit local routing probes; no claims about rules inside external lists.
@@ -193,7 +202,9 @@ def validate(profile, ad, direct, lock):
         "mangacopy.com": "Media", "api.mangacopy.com": "Media", "www.copymanga.tv": "Media",
         "www.manhuagui.com": "Media", "s2.baozicdn.com": "Media", "www.baozimh.com": "Media",
         "komiic.com": "Media", "www.colamanga.com": "Media", "www.mangabz.com": "Media",
-        "steamcontent.com": "Game", "dl.steam.ksyna.com": "DIRECT", "t.me": "Telegram",
+        "release-assets.githubusercontent.com": "Download", "cdn-lfs.hf.co": "Download",
+        "production.cloudflare.docker.com": "Download", "files.pythonhosted.org": "Download",
+        "steamcontent.com": "Download", "dl.steam.ksyna.com": "DIRECT", "t.me": "Telegram",
         "news-client-search.apple.com": "GlobalProxy", "appleid.apple.com": "Apple",
     }.items():
         parts = host.split(".")
@@ -204,7 +215,7 @@ def validate(profile, ad, direct, lock):
         require(matches and min(matches)[1] == want, "route regression: " + host)
     require(rows.index("DOMAIN,accounts.google.com,Google") < rows.index(ad[0])
             < rows.index("DOMAIN-SUFFIX,youtube.com,Google") < rows.index(direct[0]), "order")
-    print(f"OK: {len(rows)} rules, 25 visible + 8 hidden groups, standalone Tailscale")
+    print(f"OK: {len(rows)} rules, 28 visible + 8 hidden groups, standalone Tailscale")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,11 @@
+DOMAIN,release-assets.githubusercontent.com,Download
+DOMAIN,objects.githubusercontent.com,Download
+DOMAIN,github-releases.githubusercontent.com,Download
+DOMAIN,cdn-lfs.huggingface.co,Download
+DOMAIN,cdn-lfs.hf.co,Download
+DOMAIN,cdn-lfs-us-1.hf.co,Download
+DOMAIN,cdn-lfs-eu-1.hf.co,Download
+DOMAIN,cas-bridge.xethub.hf.co,Download
+DOMAIN,production.cloudflare.docker.com,Download
+DOMAIN,files.pythonhosted.org,Download
+DOMAIN,static.crates.io,Download
