@@ -1,12 +1,4 @@
-DOMAIN,dl.steam.clngaa.com,DIRECT
-DOMAIN,dl.steam.ksyna.com,DIRECT
-DOMAIN,st.dl.bscstorage.net,DIRECT
-DOMAIN,st.dl.eccdnx.com,DIRECT
-DOMAIN,st.dl.pinyuncloud.com,DIRECT
-DOMAIN,steampipe.steamcontent.tnkjmec.com,DIRECT
-DOMAIN,xz.pphimalayanrt.com,DIRECT
 DOMAIN-SUFFIX,cm.steampowered.com,Game
-DOMAIN-SUFFIX,steamcontent.com,Download
 DOMAIN-SUFFIX,steamserver.net,Game
 DOMAIN-SUFFIX,steamusercontent.com,Game
 DOMAIN-SUFFIX,xboxlive.com,Game

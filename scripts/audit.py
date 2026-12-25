@@ -181,6 +181,14 @@ def validate(profile, ad, direct, lock):
     require(not urls, "missing provider")
     remote = {line.split("/")[-1].split(".list")[0]: i for i, line in enumerate(rows)
               if line.startswith("RULE-SET,")}
+    require(rows[remote["GameDownloadCN"]].endswith(",DIRECT")
+            and rows[remote["GameDownload"]].endswith(",Download"), "game download target")
+    require(rows.index("DOMAIN,dl.steam.ksyna.com,DIRECT") < remote["GameDownloadCN"]
+            < rows.index("DOMAIN,steampipe.akamaized.net,Download")
+            < rows.index("DOMAIN-SUFFIX,steamcontent.com,Download") < remote["GameDownload"]
+            < rows.index("DOMAIN-SUFFIX,xboxlive.com,Game") < remote["SteamCN"]
+            and remote["GameDownload"] < rows.index("DOMAIN-SUFFIX,microsoft.com,Microsoft"),
+            "game download priority")
     require(remote["SteamCN"] < remote["Steam"] < remote["Game"] < remote["Microsoft"]
             and remote["Xbox"] < remote["Game"] and remote["AppleNews"] < remote["Apple"]
             and remote["YouTube"] < remote["Google"], "provider order")
@@ -204,6 +212,12 @@ def validate(profile, ad, direct, lock):
         "komiic.com": "Media", "www.colamanga.com": "Media", "www.mangabz.com": "Media",
         "release-assets.githubusercontent.com": "Download", "cdn-lfs.hf.co": "Download",
         "production.cloudflare.docker.com": "Download", "files.pythonhosted.org": "Download",
+        "steampipe.akamaized.net": "Download", "steampipe-kr.akamaized.net": "Download",
+        "steampipe-partner.akamaized.net": "Download", "steam.apac.qtlglb.com": "Download",
+        "steam.cdn.on.net": "Download", "steam.cdn.orcon.net.nz": "Download",
+        "steam.cdn.slingshot.co.nz": "Download", "steam.cdn.webra.ru": "Download",
+        "alibaba.cdn.steampipe.steamcontent.com": "DIRECT", "api.steampowered.com": "Game",
+        "store.steampowered.com": "Game", "steamcommunity.com": "Game",
         "steamcontent.com": "Download", "dl.steam.ksyna.com": "DIRECT", "t.me": "Telegram",
         "news-client-search.apple.com": "GlobalProxy", "appleid.apple.com": "Apple",
     }.items():

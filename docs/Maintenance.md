@@ -10,10 +10,14 @@
 | `python -B scripts/build.py --update` | 获取上游，验证候选，写入有变化的生成文件 |
 | `python -B scripts/audit.py` | 检查构建一致性、策略引用、前置例外、本地网络、倍率边界与代表性域名 |
 | `python -B scripts/test_profile.py` | 离线回归测试，含错误输入 |
+| `python -B scripts/check_game_routes.py <Heaven源码目录>` | 从可信的 Heaven 副本加载 CVR 路由，使用 chezmoi 离线比对两端下载域名、顺序和策略 |
+| `python -B scripts/check_game_routes.py <Heaven源码目录> --online` | 额外读取两端 GameDownloadCN 和 GameDownload，核对锁定摘要、条目差异、重叠及域名命中 |
 
 GitHub Actions 在 UTC 01:37（北京时间 09:37）计划运行，也可以从 master 手动触发 Refresh Heaven。调度可能延迟。仅生成结果有变化且审计和测试通过才提交。推送不强制覆盖，遇到并发修改应在最新版本重新执行。iPhone 须另行更新远程主配置才能获取新的固定链接和内嵌列表。
 
 只从 Johnshall 的 release 完整文件提取 Reject 和 Top500 直连区，避免两个独立文件更新不同步。原始名单有历史条目，直连区过滤已明确归类的后缀。广告域名不做数量裁剪，IP 拒绝不主动触发解析。生成列表使用完整策略行，供构建器内嵌，不作为远程 RULE-SET 使用。漫画平台在 `rules/Media.list` 按专用域名后缀匹配，覆盖主站、账号、API 和图片。JM 的编号代理另有根域及子域两条通配，星号比 CVR 的数字正则范围宽。保留已有广告拒绝，例如 `imp.pixiv.net`。共享 CDN 仅收录漫画专用子域。新增镜像时与 Heaven 的 `aggregate/services.yaml` 对照，重新生成并检查 `Heaven.conf`。
+
+游戏下载先匹配国内镜像和 GameDownloadCN，再匹配 SteamCDN 和 GameDownload，最后才使用综合游戏及 Microsoft 规则。育碧的 uplaypc-s-ubisoft.cdn.ubionline.com.cn 同时出现在两份下载列表，按国内优先直连。上游变更时先审查差集和交集。跨端检查只展开这两份下载列表和本地精确域名、域名后缀，不模拟其他远程规则、GeoSite 或设备连接。
 
 Blackmatrix7 逐文件锁定到已下载的 master 提交，内容未变保留原引用。审计能发现格式错误、异常缩减、部分超宽规则、显式后缀冲突及代表性命中回归。上游摘要用于追踪变化，无法替代对内容的信任。并未模拟 Shadowrocket 的完整规则引擎、远程列表内部交叉匹配、DNS 或系统路由。上游不可达或检查失败时不发布。不要通过放宽断言强行更新。
 

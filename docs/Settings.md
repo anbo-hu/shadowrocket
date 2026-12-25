@@ -31,7 +31,7 @@
 | GlobalProxy、Media | 美国自动。Media 也可手动选择低倍率自动或超低倍率自动 |
 | AI、Google | AI 手选预选美国 T US-02。Google 默认跟随 AI，可切换到 Google 手选后独立选节点 |
 | Dev | Dev 手选预选 🇺🇸 美国 &#124; 03（F）。开发 API、Git 操作和镜像认证保留原分流 |
-| Download | 低倍率自动。覆盖 GitHub Release、部分模型和软件包下载主机、Docker 专用下载主机与 steamcontent.com。国内 Steam 镜像优先直连 |
+| Download | 低倍率自动。覆盖 GitHub Release、部分模型和软件包下载主机、Docker 专用下载主机与 SteamPipe 等 GameDownload 下载。国内镜像和 GameDownloadCN 优先直连，Steam 商店和 API 走 Game |
 | Game | 香港自动，可切换 DIRECT 或其他地区 |
 | Telegram | 新加坡自动 |
 | Microsoft、Apple | DIRECT。Xbox 认证先于 Game，Apple News 特例优先于 Apple |

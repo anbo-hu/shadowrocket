@@ -29,6 +29,16 @@
       "digest": "63ed1092c588beb377cad51b574c921ca113a880752b6c0b8c96b9ecc7f13366",
       "sha": "0b6897dc17e0c513d25449c935a9694818e32f0c"
     },
+    "GameDownload": {
+      "count": 39,
+      "digest": "c7cbcca7d00ea7b663f0745d451358c000c2f6dc568b0189f8daf5b32e2136b6",
+      "sha": "0b6897dc17e0c513d25449c935a9694818e32f0c"
+    },
+    "GameDownloadCN": {
+      "count": 16,
+      "digest": "f196c9b3c463248f474c7e77a205425ece4f5837e14a0f979b2c62cc7b9a0051",
+      "sha": "0b6897dc17e0c513d25449c935a9694818e32f0c"
+    },
     "GitHub": {
       "count": 31,
       "digest": "ced8ab0ecda5775d04ec8ee6a57b282181108565331a6a1d85e9a26fee25d79b",

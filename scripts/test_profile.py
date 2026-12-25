@@ -113,6 +113,18 @@ class ProfileTests(unittest.TestCase):
         self.reject("DOMAIN,login.live.com,Microsoft", "DOMAIN,login.live.com,Media", "media login")
         self.reject("DOMAIN-SUFFIX,ytimg.com,Media", "DOMAIN-SUFFIX,ytimg.com,Google", "route regression")
 
+    def test_game_download_priority(self):
+        self.reject("/GameDownload.list,Download", "/GameDownload.list,Game", "game download target")
+        self.reject("/GameDownloadCN.list,DIRECT", "/GameDownloadCN.list,Download", "game download target")
+        self.reject("DOMAIN,steam.apac.qtlglb.com,Download",
+                    "DOMAIN,steam.apac.qtlglb.com,Game", "route regression")
+        rows = self.profile.splitlines()
+        entry = next(s for s in rows if "/Game/GameDownload/GameDownload.list," in s)
+        rows.remove(entry)
+        rows.insert(rows.index("DOMAIN-SUFFIX,xboxlive.com,Game") + 1, entry)
+        with self.assertRaisesRegex(ValueError, "game download priority"):
+            validate("\n".join(rows), self.ad, self.direct, self.lock)
+
     def test_scope(self):
         self.assertNotIn("[Proxy]", self.profile)
         self.assertEqual(self.profile.count("\nDownload = select,低倍率自动,Download 手选,"), 1)
