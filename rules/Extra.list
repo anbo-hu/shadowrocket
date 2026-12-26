@@ -1,6 +1,5 @@
 DOMAIN-SUFFIX,researchgate.net,DIRECT
 DOMAIN-SUFFIX,springer.com,DIRECT
-DOMAIN-SUFFIX,blackwell-synergy.com,DIRECT
 DOMAIN-SUFFIX,sciencemag.org,DIRECT
 DOMAIN-SUFFIX,jstor.org,DIRECT
 DOMAIN-SUFFIX,cabdirect.org,DIRECT
@@ -21,9 +20,6 @@ DOMAIN-SUFFIX,ipleak.net,GlobalProxy
 DOMAIN-SUFFIX,browserleaks.com,GlobalProxy
 DOMAIN-SUFFIX,browserleaks.org,GlobalProxy
 DOMAIN-SUFFIX,whrq.net,GlobalProxy
-DOMAIN-SUFFIX,disneyplus.com,GlobalProxy
-DOMAIN-SUFFIX,paramountplus.com,GlobalProxy
-DOMAIN-SUFFIX,primevideo.com,GlobalProxy
 DOMAIN-SUFFIX,yahoo.com,GlobalProxy
 DOMAIN-SUFFIX,mozilla.org,GlobalProxy
 DOMAIN-SUFFIX,adobe.com,GlobalProxy

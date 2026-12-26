@@ -20,7 +20,7 @@
 - 漫画平台按[域名清单](rules/Media.list)整站走 Media，包括 JM、E-Hentai / ExHentai、nhentai、MangaDex、WEBTOON、哔咔、Pixiv、拷贝漫画、漫画柜、包子漫画、Komiic、ColaManga 和 MangaBZ。保留前置广告拦截，不新增大陆漫画平台。
 - [独立下载域名](rules/Download.list)、[Steam 国际 CDN](rules/SteamCDN.list) 和 GameDownload 走 Download，[国内镜像](rules/GameMirrors.list) 和 GameDownloadCN 直连。Download 默认低倍率自动。所有业务均可选择共享高倍率组，也可通过同名手选组独立选高倍率节点。
 - [scripts/groups.py](scripts/groups.py) 按顺序生成 11 个业务组、11 个同名手选组和 6 个辅助组，共 28 个可见组。另有 8 个隐藏自动组。测速依据延迟，无法保证吞吐、地区解锁或公网 IP 固定。
-- [生成来源](generated/sources.json) 记录上游提交和文件 SHA-256。广告和 Top500 直连片段内嵌于主配置，17 份第三方业务列表用固定提交的 HTTPS 链接加载。首次联网需要能访问 GitHub Raw。
+- [生成来源](generated/sources.json) 记录上游提交和文件 SHA-256。广告和 Top500 直连片段内嵌于主配置，Game 列表过滤后内嵌，另外 16 份第三方业务列表用固定提交的 HTTPS 链接加载。首次联网需要能访问 GitHub Raw。
 - [更新与审计](docs/Maintenance.md) 说明每日构建、回退、上游信任边界和离线复现。
 
 ## 来源和许可

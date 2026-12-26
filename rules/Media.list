@@ -10,13 +10,11 @@ DOMAIN-SUFFIX,twitchcdn.net,Media
 DOMAIN-SUFFIX,live-video.net,Media
 DOMAIN-SUFFIX,vimeocdn.com,Media
 DOMAIN-SUFFIX,dmcdn.net,Media
-DOMAIN-SUFFIX,media.dssott.com,Media
 DOMAIN-SUFFIX,aiv-cdn.net,Media
 DOMAIN-SUFFIX,pv-cdn.net,Media
 DOMAIN-SUFFIX,hulustream.com,Media
 DOMAIN-SUFFIX,hbomaxcdn.com,Media
 DOMAIN-SUFFIX,hotstar-cdn.net,Media
-DOMAIN,hulu.playback.edge.bamgrid.com,Media
 DOMAIN,hbomax-images.warnermediacdn.com,Media
 DOMAIN-SUFFIX,tiktokcdn.com,Media
 DOMAIN-SUFFIX,tiktokcdn-us.com,Media
@@ -187,3 +185,19 @@ DOMAIN-SUFFIX,mangabz.com,Media
 # Rotating JM hosts. Shadowrocket has no numeric suffix predicate here.
 DOMAIN-WILDCARD,jmapiproxy*.cc,Media
 DOMAIN-WILDCARD,*.jmapiproxy*.cc,Media
+DOMAIN-SUFFIX,nflximg.com,Media
+DOMAIN-SUFFIX,nflxsearch.net,Media
+DOMAIN-SUFFIX,netflix.net,Media
+DOMAIN-SUFFIX,fast.com,Media
+DOMAIN-SUFFIX,disneyplus.com,Media
+DOMAIN-SUFFIX,disney.com,Media
+DOMAIN-SUFFIX,bamgrid.com,Media
+DOMAIN-SUFFIX,dssott.com,Media
+DOMAIN-SUFFIX,primevideo.com,Media
+DOMAIN-SUFFIX,paramountplus.com,Media
+DOMAIN-SUFFIX,hulu.com,Media
+DOMAIN-SUFFIX,hbomax.com,Media
+DOMAIN-SUFFIX,max.com,Media
+DOMAIN-SUFFIX,hotstar.com,Media
+DOMAIN-SUFFIX,twitch.tv,Media
+DOMAIN-SUFFIX,vimeo.com,Media

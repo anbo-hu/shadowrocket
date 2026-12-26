@@ -9,7 +9,7 @@
 - [ ] 请求日志中 Google 登录走 Google，OpenAI 走 AI，Microsoft 登录走 Microsoft。YouTube 视频走 Media，广告测试域名 ads.youtube.com 命中拒绝。
 - [ ] 检查 15 份远程规则下载状态、地区候选和倍率分类。检查 Final 跟随 GlobalProxy，Microsoft 和 Apple 选择 DIRECT。重连后检查手动选择。
 - [ ] 总览有 25 个可见组。若 Dev 中只有节点，先核对正式配置的更新地址及版本。若只有 15 个可见组，检查是否仍在使用旧版或 C2。
-- [ ] 在总览的「Dev 手选」更换节点，再让 Dev 使用该组。检查 AI、Google、Game 的独立手选均保持美国 US-02，最后将 Dev 恢复为美国自动。
+- [ ] 在总览的「Dev 手选」更换节点，再让 Dev 使用该组。检查 AI、Google、Game 的独立手选均保持美国 US-02，最后将 Dev 手选恢复为美国 US-02，并让 Dev 使用该组。
 
 ## 常见问题
 

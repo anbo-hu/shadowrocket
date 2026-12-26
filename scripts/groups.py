@@ -31,7 +31,6 @@ DEFAULTS = {
 BUSINESS = ("GlobalProxy", "AI", "Google", "Dev", "Download", "Media", "Telegram",
             "Game", "Microsoft", "Apple", "Final")
 DEFAULTS.update({name + " 手选": US02 for name in BUSINESS})
-DEFAULTS["Dev 手选"] = DEFAULTS["Flybit"]
 DEFAULTS["Telegram 手选"] = DEFAULTS["低倍率"]
 
 

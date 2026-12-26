@@ -60,6 +60,55 @@ def rules(name):
             if s.strip() and not s.startswith("#")]
 
 
+VOICE_URL = "https://openai.com/chatgpt-voice.json"
+SHARED = {"ea.com", "playstation.com", "cloudflare.com", "netlify.app", "amazonaws.com", "cloudfront.net",
+          "github.io", "appspot.com", "pages.dev", "akamaiedge.net"}
+BLOCKED_GAME = ipaddress.ip_network("35.192.0.0/12")
+
+
+def voice_rules(prefixes):
+    if not 400 <= len(prefixes) <= 5000 or len(set(prefixes)) != len(prefixes):
+        raise ValueError("invalid Voice inventory")
+    result = []
+    for value in prefixes:
+        net = ipaddress.IPv4Network(value)
+        if str(net) != value or net.prefixlen != 32 or not net.is_global or net.is_multicast:
+            raise ValueError("invalid Voice prefix")
+        for proto, port in (("UDP", 3478), ("TCP", 443)):
+            result.append(f"AND,((PROTOCOL,{proto}),(DST-PORT,{port}),(IP-CIDR,{net})),AI,no-resolve")
+    return result
+
+
+def game_rules(lock):
+    source = "".join(lock["game_source"])
+    record = lock["providers"]["Game"]
+    if digest(source.encode()) != record["digest"]:
+        raise ValueError("game source digest mismatch")
+    result = []
+    count = 0
+    for line in source.lstrip("\ufeff").splitlines():
+        if not line.strip() or line.startswith("#"):
+            continue
+        count += 1
+        if re.fullmatch(r"IP-CIDR,[0-9./]+,no-resolve", line):
+            net = ipaddress.IPv4Network(line.split(",")[1])
+            if net.overlaps(BLOCKED_GAME):
+                continue
+            if net.prefixlen < 16 or not net.is_global or net.is_multicast:
+                raise ValueError("review game network")
+            result.append(f"IP-CIDR,{net},Game,no-resolve")
+        elif re.fullmatch(r"DOMAIN(?:-SUFFIX|-KEYWORD)?,[a-zA-Z0-9._-]{3,}", line):
+            # Already owned by regional mirrors, account login, ads or SteamPipe.
+            if line.split(",")[1] not in {"xz.pphimalayanrt.com", "login.live.com",
+                                         "ea.tt.omtrdc.net", "steamcontent.com"}:
+                result.append(line + ",Game")
+        else:
+            raise ValueError("review game syntax")
+    if count != record["count"] or not result:
+        raise ValueError("game source count mismatch")
+    return result
+
+
 def extract(text):
     if text.count("# top500 direct list update time:") != 1:
         raise ValueError("Top500 section changed")
@@ -78,7 +127,7 @@ def extract(text):
         if not re.fullmatch(r"DOMAIN-SUFFIX,[a-zA-Z0-9._-]+,Direct", line):
             raise ValueError("unknown Top500 line")
         domain = line.split(",")[1].lower()
-        if not any(domain == x or domain.endswith("." + x) for x in explicit):
+        if domain not in SHARED and not any(domain == x or domain.endswith("." + x) for x in explicit):
             direct.append(f"DOMAIN-SUFFIX,{domain},DIRECT")
     return ad, direct
 
@@ -110,6 +159,8 @@ def upstream(old):
             elif kind.startswith("DOMAIN") and (len(value) < 3 or value.lower() in
                     {"com", "net", "org", "local", "lan", "home.arpa", "internal"}):
                 raise ValueError(f"unsafe domain in {name}")
+        if name == "Game":
+            lock["game_source"] = data.decode().splitlines(keepends=True)
         prev = old.get("providers", {}).get(name, {})
         record = {"sha": bm, "digest": digest(data), "count": len(rows)}
         if prev and len(rows) < prev["count"] * .75:
@@ -118,6 +169,10 @@ def upstream(old):
 
     with ThreadPoolExecutor(4) as pool:
         lock["providers"] = dict(pool.map(check, PROVIDERS))
+    voice = json.loads(fetch(VOICE_URL))
+    lock["voice"] = [r["ipv4Prefix"] for r in voice["prefixes"]]
+    if len(lock["voice"]) < len(old.get("voice", [])) * .75:
+        raise ValueError("Voice feed shrank")
     return ad, direct, lock
 
 
@@ -131,15 +186,21 @@ def render(ad, direct, lock):
         "# Adapted Johnshall / Moshel lists under CC BY-SA 4.0; filtered and reordered.",
         "# https://creativecommons.org/licenses/by-sa/4.0/",
         f"# https://github.com/{JOHN}/blob/{lock['john']['sha']}/{SOURCE}",
-        "# External rules by blackmatrix7/ios_rule_script (linked, not bundled).",
+        "# blackmatrix7/ios_rule_script: Game filtered here, other providers linked.",
+        f"# {provider_url('Game', lock['providers']['Game']['sha'])}",
+        f"# ChatGPT Voice: {VOICE_URL}",
         general.strip(), "", "[Proxy Group]", *groups(), "", "[Rule]", local.strip(),
-        "# Authentication", *rules("Authentication"), "# Advertising", *ad,
+        "# Authentication", *rules("Authentication"), "# ServiceAccess", *rules("ServiceAccess"),
+        "# Advertising", *ad, "# Voice", *voice_rules(lock["voice"]),
     ]
     for item in ORDER:
         if isinstance(item, str):
             header.extend(["# " + item, *rules(item)])
         else:
             name, target = item
+            if name == "Game":
+                header.extend(["# FilteredGame", *game_rules(lock)])
+                continue
             url = provider_url(name, lock["providers"][name]["sha"])
             header.append(f"RULE-SET,{url},{target}")
     header.extend(["# Top500Direct", *direct, "DOMAIN-SUFFIX,cn,DIRECT",

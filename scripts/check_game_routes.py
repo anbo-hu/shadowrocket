@@ -23,6 +23,23 @@ def check(heaven, online):
     for rows in (desktop, mobile):
         require([r for r in rows if r in explicit] == explicit, "local CDN list mismatch")
 
+    # Compare the explicit exceptions before considering independently updated feeds.
+    for rows, proxy in ((desktop, "Proxy"), (mobile, "GlobalProxy")):
+        for host, want in {
+            "claude.com": "AI", "sora.com": "AI", "oaistatsig.com": "AI",
+            "r.openai.com": "AI", "gvt2.com": "Google", "forms.gle": "Google",
+            "githubcopilot.com": "Dev", "gemini.google.com": "Google",
+            "nflximg.com": "Media", "primevideo.com": "Media", "disneyplus.com": "Media",
+            "apple.news": proxy, "news-events.apple.com": proxy, "challenges.cloudflare.com": proxy,
+            "itunes.apple.com.edgesuite.net": "Apple", "www-cdn.icloud.com.akadns.net": "Apple",
+            "transfer.xethub.hf.co": "Download", "www.ieee.org": "DIRECT",
+        }.items():
+            hits = (r.split(",") for r in rows if r.startswith(("DOMAIN,", "DOMAIN-SUFFIX,")))
+            first = next((target for kind, domain, target in hits
+                          if host == domain or (kind == "DOMAIN-SUFFIX" and host.endswith("." + domain))), None)
+            require(first == want, f"{host}: {first} instead of {want}")
+    print("OK: explicit service routes")
+
     lists = {}
     for name, key, target in (("GameDownloadCN", "bm-game-download-cn", "DIRECT"),
                               ("GameDownload", "bm-game-download", "Download")):

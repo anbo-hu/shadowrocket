@@ -9,3 +9,5 @@ DOMAIN,cas-bridge.xethub.hf.co,Download
 DOMAIN,production.cloudflare.docker.com,Download
 DOMAIN,files.pythonhosted.org,Download
 DOMAIN,static.crates.io,Download
+DOMAIN,transfer.xethub.hf.co,Download
+DOMAIN,docker-images-prod.6aa30f8b08e16409b46e0173d6de2f56.r2.cloudflarestorage.com,Download

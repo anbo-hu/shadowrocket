@@ -19,6 +19,10 @@ GitHub Actions 在 UTC 01:37（北京时间 09:37）计划运行，也可以从 
 
 游戏下载先匹配国内镜像和 GameDownloadCN，再匹配 SteamCDN 和 GameDownload，最后才使用综合游戏及 Microsoft 规则。育碧的 uplaypc-s-ubisoft.cdn.ubionline.com.cn 同时出现在两份下载列表，按国内优先直连。上游变更时先审查差集和交集。跨端检查只展开这两份下载列表和本地精确域名、域名后缀，不模拟其他远程规则、GeoSite 或设备连接。
 
+generated/sources.json 保存 Game 原文和 [OpenAI Voice 地址](https://openai.com/chatgpt-voice.json)。离线构建核对 Game 原文摘要，去掉与 35.192.0.0/12 重叠的网段及已有策略覆盖的冲突项。新出现的大网段须复核。Voice 只接受公网 IPv4 单地址前缀，按协议和目的端口生成逻辑规则。--update 刷新两者，iOS 更新主配置后生效。
+
+[ServiceAccess](../rules/ServiceAccess.list) 放在广告表之前，仅允许列出的完整主机。学术站点依据 Windows 的 DIRECT 首页连通性设置，蜂窝网络需另测。Top500 过滤共享平台和已分类的业务域名。
+
 Blackmatrix7 逐文件锁定到已下载的 master 提交，内容未变保留原引用。审计能发现格式错误、异常缩减、部分超宽规则、显式后缀冲突及代表性命中回归。上游摘要用于追踪变化，无法替代对内容的信任。并未模拟 Shadowrocket 的完整规则引擎、远程列表内部交叉匹配、DNS 或系统路由。上游不可达或检查失败时不发布。不要通过放宽断言强行更新。
 
 正式版采用 C1 的独立手选组。业务组只列固定策略，节点过滤放在独立手选组。在真机测试中，混写会导致自动组和 DIRECT 选择异常。修改 scripts/groups.py 时同步检查 scripts/audit.py 的分组顺序、可见性和订阅范围，以及 scripts/test_profile.py 的 Windows 选择快照。每日任务按仓库默认值生成，不连接桌面控制器。

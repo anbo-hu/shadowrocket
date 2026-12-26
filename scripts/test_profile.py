@@ -53,7 +53,7 @@ class ProfileTests(unittest.TestCase):
                                    self.profile, re.M))
         us = "美国-US-2-:1"
         expected = {"GlobalProxy": "美国自动", "AI": us, "Google": "AI", "Game": "香港自动",
-                    "Dev": "🇺🇸 美国 | 03", "Download": "低倍率自动", "Media": "美国自动", "Telegram": "新加坡自动",
+                    "Dev": us, "Download": "低倍率自动", "Media": "美国自动", "Telegram": "新加坡自动",
                     "Microsoft": "DIRECT", "Apple": "DIRECT", "Final": "GlobalProxy",
                     "低倍率": "日本-OS-2-:0.6", "高倍率": "🇭🇰 香港 | 21 | 高倍率 *3",
                     "Flybit": "🇺🇸 美国 | 03", "trojanflare": us}
@@ -124,6 +124,21 @@ class ProfileTests(unittest.TestCase):
         rows.insert(rows.index("DOMAIN-SUFFIX,xboxlive.com,Game") + 1, entry)
         with self.assertRaisesRegex(ValueError, "game download priority"):
             validate("\n".join(rows), self.ad, self.direct, self.lock)
+
+    def test_game_and_voice(self):
+        from build import game_rules, voice_rules
+        self.assertNotIn("35.192.0.0/12", self.profile)
+        game = game_rules(self.lock)
+        self.assertIn("DOMAIN-SUFFIX,ea.com,Game", game)
+        self.assertNotIn("DOMAIN,login.live.com,Game", game)
+        with self.assertRaisesRegex(ValueError, "digest mismatch"):
+            game_rules(dict(self.lock, game_source=["DOMAIN,example.invalid"]))
+        voice = voice_rules(self.lock["voice"])
+        self.assertEqual(len(voice), 2 * len(self.lock["voice"]))
+        self.reject(voice[1], voice[1].replace("443", "80", 1), "Voice policy")
+        for bad in ("35.192.0.0/12", "127.0.0.1/32", "224.0.0.1/32"):
+            with self.assertRaises(ValueError):
+                voice_rules([bad] + self.lock["voice"][1:])
 
     def test_scope(self):
         self.assertNotIn("[Proxy]", self.profile)

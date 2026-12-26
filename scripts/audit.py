@@ -112,7 +112,7 @@ def check_groups(text):
 
 
 def validate(profile, ad, direct, lock):
-    from build import PROVIDERS, provider_url
+    from build import PROVIDERS, SHARED, game_rules, provider_url, voice_rules
     require(re.findall(r"^\[.+\]$", profile, re.M) ==
             ["[General]", "[Proxy Group]", "[Rule]", "[Host]"], "unexpected section")
     require(not re.search(r"(?im)^(bypass-tun|include|script|proxy-provider|update-url)\s*=", profile),
@@ -145,16 +145,24 @@ def validate(profile, ad, direct, lock):
                 for x in direct), "direct injection")
     for row in direct:
         domain = row.split(",")[1]
-        require(domain not in {"co.uk", "com.cn", "com.au", "co.jp", "com.hk", "com.tw",
+        require(domain not in SHARED and domain not in {"co.uk", "com.cn", "com.au", "co.jp", "com.hk", "com.tw",
                                "amazonaws.com", "cloudfront.net", "akamaiedge.net",
                                "github.io", "appspot.com", "pages.dev"}, "unsafe direct scope")
     require(set(lock["providers"]) == set(PROVIDERS), "invalid provider inventory")
     for record in [lock["john"], *lock["providers"].values()]:
         require(re.fullmatch("[a-f0-9]{40}", record["sha"]) and
                 re.fullmatch("[a-f0-9]{64}", record["digest"]), "bad source lock")
-    urls = {provider_url(n, lock["providers"][n]["sha"]) for n in PROVIDERS}
+    urls = {provider_url(n, lock["providers"][n]["sha"]) for n in PROVIDERS if n != "Game"}
+    voice = voice_rules(lock["voice"])
+    game = game_rules(lock)
+    vi, gi = rows.index(voice[0]), rows.index(game[0])
+    require(rows[vi:vi + len(voice)] == voice and vi == rows.index(ad[-1]) + 1, "Voice policy")
+    require(rows[gi:gi + len(game)] == game, "filtered Game policy")
+    require(vi + len(voice) <= gi, "Voice priority")
     exact, suffix, wild = {}, {}, []
     for index, row in enumerate(rows[:-1]):
+        if vi <= index < vi + len(voice):
+            continue  # Exact, validated compound rules above.
         kind, value, target, *flags = row.split(",")
         require(target in targets and flags in ([], ["no-resolve"]), "invalid rule target")
         if kind == "RULE-SET":
@@ -164,6 +172,8 @@ def validate(profile, ad, direct, lock):
             net = ipaddress.ip_network(value, strict=False)
             if target == "REJECT" and net.version == 4:
                 require(net.is_global and net.prefixlen >= 16, "unsafe IP block")
+        elif kind == "DOMAIN-KEYWORD":
+            require(gi <= index < gi + len(game) and target == "Game", "unexpected keyword")
         elif kind == "DOMAIN-WILDCARD":
             wild.append((value, target))
         elif kind in ("DOMAIN", "DOMAIN-SUFFIX"):
@@ -181,6 +191,7 @@ def validate(profile, ad, direct, lock):
     require(not urls, "missing provider")
     remote = {line.split("/")[-1].split(".list")[0]: i for i, line in enumerate(rows)
               if line.startswith("RULE-SET,")}
+    remote["Game"] = gi
     require(rows[remote["GameDownloadCN"]].endswith(",DIRECT")
             and rows[remote["GameDownload"]].endswith(",Download"), "game download target")
     require(rows.index("DOMAIN,dl.steam.ksyna.com,DIRECT") < remote["GameDownloadCN"]
@@ -197,6 +208,9 @@ def validate(profile, ad, direct, lock):
             and rows.index("DOMAIN,login.live.com,Microsoft") < remote["Game"], "service priority")
     # Explicit local routing probes; no claims about rules inside external lists.
     for host, want in {
+        "r.openai.com": "AI", "gvt2.com": "Google", "sora.com": "AI",
+        "cdn.openaimerge.com": "AI", "forms.gle": "Google", "www.primevideo.com": "Media",
+        "itunes.apple.com.edgesuite.net": "Apple", "transfer.xethub.hf.co": "Download",
         "printer.local": "DIRECT", "auth.openai.com": "AI", "accounts.google.com": "Google",
         "login.live.com": "Microsoft", "auth.xboxlive.com": "Microsoft",
         "ads.youtube.com": "REJECT", "beacon.netflix.com": "REJECT",
