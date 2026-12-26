@@ -15,7 +15,7 @@
 
 GitHub Actions 在 UTC 01:37（北京时间 09:37）计划运行，也可以从 master 手动触发 Refresh Heaven。调度可能延迟。仅生成结果有变化且审计和测试通过才提交。推送不强制覆盖，遇到并发修改应在最新版本重新执行。iPhone 须另行更新远程主配置才能获取新的固定链接和内嵌列表。
 
-只从 Johnshall 的 release 完整文件提取 Reject 和 Top500 直连区，避免两个独立文件更新不同步。原始名单有历史条目，直连区过滤已明确归类的后缀。广告域名不做数量裁剪，IP 拒绝不主动触发解析。生成列表使用完整策略行，供构建器内嵌，不作为远程 RULE-SET 使用。漫画平台在 `rules/Media.list` 按专用域名后缀匹配，覆盖主站、账号、API 和图片。JM 的编号代理另有根域及子域两条通配，星号比 CVR 的数字正则范围宽。保留已有广告拒绝，例如 `imp.pixiv.net`。共享 CDN 仅收录漫画专用子域。新增镜像时与 Heaven 的 `aggregate/services.yaml` 对照，重新生成并检查 `Heaven.conf`。
+只从 Johnshall 的 release 完整文件提取 Reject 和 Top500 直连区，避免两个独立文件更新不同步。原始名单有历史条目，直连区过滤已明确归类的后缀。广告域名不做数量裁剪，IP 拒绝不主动触发解析。生成列表使用完整策略行，供构建器内嵌，不作为远程 RULE-SET 使用。漫画平台在 `rules/Media.list` 按专用域名后缀匹配，覆盖主站、API 和图片。独立登录主机如 accounts.pixiv.net 由优先级更高的 Account.list 接管。JM 的编号代理另有根域及子域两条通配，星号比 CVR 的数字正则范围宽。保留已有广告拒绝，例如 `imp.pixiv.net`。共享 CDN 仅收录漫画专用子域。新增镜像时与 Heaven 的 `aggregate/services.yaml` 对照，重新生成并检查 `Heaven.conf`。
 
 游戏下载先匹配国内镜像和 GameDownloadCN，再匹配 SteamCDN 和 GameDownload，最后才使用综合游戏及 Microsoft 规则。育碧的 uplaypc-s-ubisoft.cdn.ubionline.com.cn 同时出现在两份下载列表，按国内优先直连。上游变更时先审查差集和交集。跨端检查只展开这两份下载列表和本地精确域名、域名后缀，不模拟其他远程规则、GeoSite 或设备连接。
 

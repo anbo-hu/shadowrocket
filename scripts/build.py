@@ -18,7 +18,7 @@ BM = "blackmatrix7/ios_rule_script"
 SOURCE = "sr_top500_whitelist_ad.conf"
 # Explicit inline exceptions must precede any provider that could claim them.
 ORDER = [
-    "Telegram", "AI", "Google", "Download", "Dev", "Media",
+    "Account", "Telegram", "AI", "Google", "Download", "Dev", "Media",
     "GameMirrors", ("GameDownloadCN", "DIRECT"), "SteamCDN", ("GameDownload", "Download"),
     "Game", "Apple", "Microsoft", "Extra",
     ("Telegram", "Telegram"), ("GitHub", "Dev"), ("Docker", "Dev"),

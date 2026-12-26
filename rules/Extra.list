@@ -6,8 +6,6 @@ DOMAIN-SUFFIX,cabdirect.org,DIRECT
 DOMAIN-SUFFIX,ieee.org,DIRECT
 DOMAIN-SUFFIX,nature.com,DIRECT
 DOMAIN-SUFFIX,osapublishing.org,DIRECT
-DOMAIN-SUFFIX,paypalobjects.com,DIRECT
-DOMAIN-SUFFIX,transferwise.com,DIRECT
 DOMAIN-SUFFIX,b23.tv,DIRECT
 DOMAIN-SUFFIX,bilibili.com,DIRECT
 DOMAIN-SUFFIX,wikimirror.net,DIRECT
@@ -23,9 +21,6 @@ DOMAIN-SUFFIX,whrq.net,GlobalProxy
 DOMAIN-SUFFIX,yahoo.com,GlobalProxy
 DOMAIN-SUFFIX,mozilla.org,GlobalProxy
 DOMAIN-SUFFIX,adobe.com,GlobalProxy
-DOMAIN-SUFFIX,linkedin.com,GlobalProxy
-DOMAIN-SUFFIX,linkedin.cn,GlobalProxy
 DOMAIN-SUFFIX,aol.com,GlobalProxy
-DOMAIN-SUFFIX,amazon.com,GlobalProxy
 DOMAIN-SUFFIX,imdb.com,GlobalProxy
 DOMAIN-SUFFIX,routemux.com,GlobalProxy

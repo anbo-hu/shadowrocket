@@ -52,8 +52,8 @@ class ProfileTests(unittest.TestCase):
         selected = dict(re.findall(r"^(.+?) = select,.*?policy-select-name=([^,\n]+)",
                                    self.profile, re.M))
         us = "美国-US-2-:1"
-        expected = {"GlobalProxy": "美国自动", "AI": us, "Google": "AI", "Game": "香港自动",
-                    "Dev": us, "Download": "低倍率自动", "Media": "美国自动", "Telegram": "新加坡自动",
+        expected = {"GlobalProxy": "美国自动", "Account": us, "AI": us, "Google": "AI", "Game": "🇭🇰 香港 | 01",
+                    "Dev": us, "Download": "低倍率自动", "Media": "美国自动", "Telegram": "🇸🇬 新加坡 | 01",
                     "Microsoft": "DIRECT", "Apple": "DIRECT", "Final": "GlobalProxy",
                     "低倍率": "日本-OS-2-:0.6", "高倍率": "🇭🇰 香港 | 21 | 高倍率 *3",
                     "Flybit": "🇺🇸 美国 | 03", "trojanflare": us}
@@ -74,7 +74,7 @@ class ProfileTests(unittest.TestCase):
                           f"日本-OS-2-流量倍率：{rate}", f"日本 [T] OS-02 · {rate}×"):
                 self.assertRegex(label, patterns["Download 手选"])
                 self.assertEqual(bool(patterns["高倍率"].search(label)), float(rate) > 1)
-                self.assertEqual(bool(patterns["日本自动"].search(label)), float(rate) <= 1)
+                self.assertEqual(bool(patterns["日本自动"].search(label)), float(rate) == 1)
 
     def test_mobile_labels(self):
         filters = {s.split(" = ")[0]: re.compile(s.split("policy-regex-filter=")[1])

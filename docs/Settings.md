@@ -18,10 +18,10 @@
 
 ## 策略组
 
-从首页路牌进入总览，依次显示 28 个组。
+从首页路牌进入总览，依次显示 30 个组。
 
-1. 前 11 个是 GlobalProxy、AI、Google、Dev、Download、Media、Telegram、Game、Microsoft、Apple、Final。
-2. 接下来 11 个是同顺序的独立手选组。业务组只能选择子组，切换具体节点要回到总览打开对应的「手选」。
+1. 前 12 个是 GlobalProxy、Account、AI、Google、Dev、Download、Media、Telegram、Game、Microsoft、Apple、Final。
+2. 接下来 12 个是同顺序的独立手选组。业务组只能选择子组，切换具体节点要回到总览打开对应的「手选」。
 3. 最后是低倍率、高倍率、Flybit、trojanflare、Fallback 和 AI-Fallback。
 
 例如在「Dev 手选」选定节点，再在「Dev」选择「Dev 手选」。改回「美国自动」即可恢复自动选择。只调整手选组时，正在使用自动组的业务保持原选择。
@@ -29,11 +29,12 @@
 | 组 | 首选 / 使用方法 |
 |---|---|
 | GlobalProxy、Media | 美国自动。Media 也可手动选择低倍率自动或超低倍率自动 |
+| Account | 手选预选美国 T US-02，可换地区自动或 DIRECT。支付、Amazon、LinkedIn、Discord 和部分独立登录主机走此组。共享验证与 AI 需要同出口时，两组请选择同一节点。 |
 | AI、Google | AI 手选预选美国 T US-02。Google 默认跟随 AI，可切换到 Google 手选后独立选节点 |
 | Dev | Dev 手选预选美国 US-02（T）。开发 API、Git 操作和镜像认证保留原分流 |
 | Download | 低倍率自动。覆盖 GitHub Release、部分模型和软件包下载主机、Docker 专用下载主机与 SteamPipe 等 GameDownload 下载。国内镜像和 GameDownloadCN 优先直连，Steam 商店和 API 走 Game |
-| Game | 香港自动，可切换 DIRECT 或其他地区 |
-| Telegram | 新加坡自动 |
+| Game | 手选预选 F 香港 01，可切换香港自动、DIRECT 或其他地区 |
+| Telegram | 手选预选 F 新加坡 01，可选新加坡自动 |
 | Microsoft、Apple | DIRECT。Xbox 认证先于 Game，Apple News 特例优先于 Apple |
 | 低倍率 | 日本-OS-2-:0.6，候选为 0.x 倍节点 |
 | 高倍率 | 默认 F 香港 21，匹配两份订阅中标明高倍率或已识别倍率大于 1 的节点 |
@@ -42,7 +43,7 @@
 | AI-Fallback | 美国、日本、新加坡依次尝试，需主动选择 |
 | Final | GlobalProxy |
 
-全部业务组都可选共享的「高倍率」。改动该组会影响所有指向它的业务。要让下载单独使用高倍率，在「Download 手选」中选择具体节点，再将 Download 切至「Download 手选」。下载结束后切回「低倍率自动」。自动测速组排除已识别的高倍率，两种故障转移只使用地区自动组。
+全部业务组都可选共享的「高倍率」。改动该组会影响所有指向它的业务。要让下载单独使用高倍率，在「Download 手选」中选择具体节点，再将 Download 切至「Download 手选」。下载结束后切回「低倍率自动」。Auto 与地区自动组只保留 1 倍和未标倍率节点，低倍率自动组单独筛选，两种故障转移只使用地区自动组。
 
 两端独立保存选择。Proxy 对应 GlobalProxy。业务组将默认项放在首位，设置 select=0 和 policy-select-name，自动组各自在本机测速。
 
@@ -52,6 +53,6 @@ AI 和 Dev 通过各自手选组预选 trojanflare 美国 US-02。ChatGPT Voice 
 
 自动组包括 Auto、五个地区、低倍率和超低倍率。地区测试间隔为 600 秒，美国和低倍率 900 秒，超低倍率 1800 秒。超低倍率要求不高于 0.2 倍。原生客户端可能在隐藏、空组和嵌套组显示上有版本差异。若某组为空，先选可用的地区或机场组，避免继续依赖空组。
 
-订阅备注须与 use=true 的名称完全一致。静态配置不会改写设备中订阅的节点名。支持「美国-US-2-:1」「日本-OS-2-:0.6」以及原始的「日本 | 11 | *0.2」「美国-US-02-流量倍率：1.0」和标准化的「日本 [T] OS-02 · 0.6×」。客户端支持本地重命名时可为两来源分别加 [F]、[T] 标记，勿删除倍率。手选组仅使用 F-source 和 T-source。AI、Google 限美日新，Telegram 限港日新，Microsoft、Apple 限港日台新美，其余六组可选全部有效节点。手选组预选美国 US-02，Telegram 手选预选日本 OS-02。Telegram 业务默认仍走新加坡自动。账号地区限制是手动候选限制，嵌套入口仍可跨区。
+订阅备注须与 use=true 的名称完全一致。静态配置不会改写设备中订阅的节点名。支持「美国-US-2-:1」「日本-OS-2-:0.6」以及原始的「日本 | 11 | *0.2」「美国-US-02-流量倍率：1.0」和标准化的「日本 [T] OS-02 · 0.6×」。客户端支持本地重命名时可为两来源分别加 [F]、[T] 标记，勿删除倍率。手选组仅使用 F-source 和 T-source。AI、Google 限美日新，Telegram 限港日新，Microsoft、Apple 限港日台新美，其余七组可选全部有效节点。除 Telegram 和 Game 外，手选组预选美国 US-02。账号地区限制是手动候选限制，嵌套入口仍可跨区。
 
 初次导入后检查组内实际候选、隐藏状态、策略选择和重连后的持久性。不会从桌面读取账号、订阅或选择缓存。

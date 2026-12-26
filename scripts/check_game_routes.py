@@ -23,6 +23,10 @@ def check(heaven, online):
     for rows in (desktop, mobile):
         require([r for r in rows if r in explicit] == explicit, "local CDN list mismatch")
 
+    account = rules("Account")
+    for rows in (desktop, mobile):
+        require([r for r in rows if r.endswith(",Account") and r.startswith(("DOMAIN,", "DOMAIN-SUFFIX,"))
+                 and r != "DOMAIN,challenges.cloudflare.com,Account"] == account, "Account route drift")
     # Compare the explicit exceptions before considering independently updated feeds.
     for rows, proxy in ((desktop, "Proxy"), (mobile, "GlobalProxy")):
         for host, want in {
@@ -30,7 +34,10 @@ def check(heaven, online):
             "r.openai.com": "AI", "gvt2.com": "Google", "forms.gle": "Google",
             "githubcopilot.com": "Dev", "gemini.google.com": "Google",
             "nflximg.com": "Media", "primevideo.com": "Media", "disneyplus.com": "Media",
-            "apple.news": proxy, "news-events.apple.com": proxy, "challenges.cloudflare.com": proxy,
+            "apple.news": proxy, "news-events.apple.com": proxy, "challenges.cloudflare.com": "Account",
+            "accounts.pixiv.net": "Account", "www.pixiv.net": "Media",
+            "id.twitch.tv": "Account", "www.twitch.tv": "Media",
+            "auth0.openai.com": "AI", "login.live.com": "Microsoft", "cdn.discordapp.com": "Media",
             "itunes.apple.com.edgesuite.net": "Apple", "www-cdn.icloud.com.akadns.net": "Apple",
             "transfer.xethub.hf.co": "Download", "www.ieee.org": "DIRECT",
         }.items():

@@ -11,7 +11,7 @@ def require(ok, reason):
 
 def check_groups(text):
     from groups import DEFAULTS
-    services = "GlobalProxy AI Google Dev Download Media Telegram Game Microsoft Apple Final".split()
+    services = "GlobalProxy Account AI Google Dev Download Media Telegram Game Microsoft Apple Final".split()
     manual = [name + " 手选" for name in services]
     extra = ["低倍率", "高倍率", "Flybit", "trojanflare", "Fallback", "AI-Fallback"]
     automatic = "Auto 香港自动 日本自动 台湾自动 新加坡自动 美国自动 低倍率自动 超低倍率自动".split()
@@ -88,6 +88,13 @@ def check_groups(text):
                       "日本 [T] OS-02 · " + rate + "×"):
             for name, expected in (("低倍率", low), ("低倍率自动", low), ("超低倍率自动", ultra)):
                 require(bool(patterns[name].search(label)) == expected, "rate boundary: " + name)
+    for name, region in zip(automatic[:6], ("美国", "香港", "日本", "台湾", "新加坡", "美国")):
+        for label in (" | 01", "-XX-1-:1.00", " [T] XX-02 · 1×"):
+            require(patterns[name].search(region + label), "normal node missing: " + name)
+        for label in (" | 01 | *0.2", "-XX-1-:0.7", " [T] XX-02 · 0.5×", "-XX-1-流量倍率：0.2"):
+            require(not patterns[name].search(region + label), "low rate in automatic group: " + name)
+    for group, option in (("Account", "美国自动"), ("Telegram", "新加坡自动"), ("Game", "香港自动")):
+        require(option in graph[group], "missing automatic option: " + group)
     require(not patterns["AI 手选"].search("香港 | 02") and patterns["AI 手选"].search("美国 | 03"),
             "AI regions")
     require(not patterns["Telegram 手选"].search("美国 | 03"), "Telegram regions")
@@ -211,6 +218,10 @@ def validate(profile, ad, direct, lock):
         "r.openai.com": "AI", "gvt2.com": "Google", "sora.com": "AI",
         "cdn.openaimerge.com": "AI", "forms.gle": "Google", "www.primevideo.com": "Media",
         "itunes.apple.com.edgesuite.net": "Apple", "transfer.xethub.hf.co": "Download",
+        "paypal.com": "Account", "js.stripe.com": "Account", "wise.com": "Account",
+        "www.amazon.com": "Account", "linkedin.com": "Account", "discord.com": "Account",
+        "cdn.discordapp.com": "Media", "id.twitch.tv": "Account", "www.twitch.tv": "Media",
+        "challenges.cloudflare.com": "Account", "auth0.openai.com": "AI", "setup.workos.com": "Account",
         "printer.local": "DIRECT", "auth.openai.com": "AI", "accounts.google.com": "Google",
         "login.live.com": "Microsoft", "auth.xboxlive.com": "Microsoft",
         "ads.youtube.com": "REJECT", "beacon.netflix.com": "REJECT",
@@ -220,7 +231,7 @@ def validate(profile, ad, direct, lock):
         "e-hentai.org": "Media", "forums.exhentai.org": "Media", "nhentai.net": "Media",
         "api.mangadex.org": "Media", "www.webtoons.com": "Media", "comic.naver.com": "Media",
         "api.picacomic.com": "Media", "storage-b.diwodiwo.xyz": "Media",
-        "accounts.pixiv.net": "Media", "imp.pixiv.net": "REJECT", "i.pximg.net": "Media",
+        "accounts.pixiv.net": "Account", "imp.pixiv.net": "REJECT", "i.pximg.net": "Media",
         "mangacopy.com": "Media", "api.mangacopy.com": "Media", "www.copymanga.tv": "Media",
         "www.manhuagui.com": "Media", "s2.baozicdn.com": "Media", "www.baozimh.com": "Media",
         "komiic.com": "Media", "www.colamanga.com": "Media", "www.mangabz.com": "Media",
@@ -243,7 +254,7 @@ def validate(profile, ad, direct, lock):
         require(matches and min(matches)[1] == want, "route regression: " + host)
     require(rows.index("DOMAIN,accounts.google.com,Google") < rows.index(ad[0])
             < rows.index("DOMAIN-SUFFIX,youtube.com,Google") < rows.index(direct[0]), "order")
-    print(f"OK: {len(rows)} rules, 28 visible + 8 hidden groups, standalone Tailscale")
+    print(f"OK: {len(rows)} rules, 30 visible + 8 hidden groups, standalone Tailscale")
 
 
 if __name__ == "__main__":

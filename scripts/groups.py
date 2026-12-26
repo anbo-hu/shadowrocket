@@ -5,6 +5,7 @@ STATUS = r"到期|已用|剩余|重置|官网|套餐|过期|流量已"
 HIGH = r"高倍率|(\*|流量倍率[:：]|-[:：]| · )(([2-9][0-9]*|1[0-9]+)(\.[0-9]+)?|1\.0*[1-9][0-9]*)×?$"
 MANUAL = rf"^(?!.*(?:{STATUS}))"
 NORMAL = rf"^(?!.*(?:{STATUS}|{HIGH}))"
+STANDARD = NORMAL + r"(?!.*(?:\*|流量倍率[:：]|-[:：]| · )0(?:\.[0-9]+)?×?$)"
 SOURCE = r"(?=.*(?:\[F\]|\[T\]|\|\s*(?:高倍率\s*)?\*|流量倍率[:：]|\|\s*[0-9]+\s*$|-[A-Za-z0-9-]+-[:：][0-9]+(?:\.[0-9]+)?$))"
 
 
@@ -19,19 +20,20 @@ ULTRA = rate(r"0\.(?:[01][0-9]*|20*)")
 # Match subscription remarks exactly, independent of subscription order.
 US02 = "美国-US-2-:1"
 DEFAULTS = {
-    "GlobalProxy": "美国自动", "AI": "AI 手选", "Google": "AI", "Dev": "Dev 手选",
+    "GlobalProxy": "美国自动", "Account": "Account 手选", "AI": "AI 手选", "Google": "AI", "Dev": "Dev 手选",
     "Download": "低倍率自动",
-    "Media": "美国自动", "Telegram": "新加坡自动", "Game": "香港自动",
+    "Media": "美国自动", "Telegram": "Telegram 手选", "Game": "Game 手选",
     "Microsoft": "DIRECT", "Apple": "DIRECT", "低倍率": "日本-OS-2-:0.6",
     "高倍率": "🇭🇰 香港 | 21 | 高倍率 *3", "Flybit": "🇺🇸 美国 | 03",
     "trojanflare": US02, "Final": "GlobalProxy",
 }
 
 
-BUSINESS = ("GlobalProxy", "AI", "Google", "Dev", "Download", "Media", "Telegram",
+BUSINESS = ("GlobalProxy", "Account", "AI", "Google", "Dev", "Download", "Media", "Telegram",
             "Game", "Microsoft", "Apple", "Final")
 DEFAULTS.update({name + " 手选": US02 for name in BUSINESS})
-DEFAULTS["Telegram 手选"] = DEFAULTS["低倍率"]
+DEFAULTS["Telegram 手选"] = "🇸🇬 新加坡 | 01"
+DEFAULTS["Game 手选"] = "🇭🇰 香港 | 01"
 
 
 def groups():
@@ -69,7 +71,7 @@ def groups():
         members = list(members)
         manual = name + " 手选"
         default = DEFAULTS[name]
-        if name not in ("AI", "Google") and "低倍率" not in members:
+        if name not in ("Account", "AI", "Google") and "低倍率" not in members:
             members.append("低倍率")
         members.append("高倍率")
         choices = [default, *[m for m in [manual, *members] if m != default]]
@@ -77,6 +79,7 @@ def groups():
         filters[name] = pattern
 
     service("GlobalProxy", ["美国自动", "Auto", "Fallback", *AUTO[:-1], "低倍率", *vendors], all_nodes)
+    service("Account", ["美国自动", *AUTO[:-1], *common, "DIRECT"], all_nodes)
     service("AI", ai, ai_filter)
     service("Google", ["AI", *ai], ai_filter)
     service("Dev", ["美国自动", *AUTO[:-1], *common, *economy, *vendors], all_nodes)
@@ -98,9 +101,9 @@ def groups():
     add("Fallback", ["香港自动", "日本自动", "新加坡自动", "台湾自动", "美国自动"],
         kind="fallback", seconds=600)
     add("AI-Fallback", ["美国自动", "日本自动", "新加坡自动"], kind="fallback", seconds=600)
-    add("Auto", both, NORMAL + ".*(" + "|".join(REGIONS) + ").*$", "url-test", 600, 30)
+    add("Auto", both, STANDARD + ".*(" + "|".join(REGIONS) + ").*$", "url-test", 600, 30)
     for region, tolerance in zip(REGIONS, (20, 25, 25, 30, 50)):
-        add(region + "自动", both, NORMAL + ".*" + region + ".*$", "url-test",
+        add(region + "自动", both, STANDARD + ".*" + region + ".*$", "url-test",
             900 if region == "美国" else 600, tolerance)
     add("低倍率自动", both, LOW, "url-test", 900, 50)
     add("超低倍率自动", both, ULTRA, "url-test", 1800, 100)
