@@ -40,7 +40,7 @@
 | Flybit、trojanflare | 分别预选 F 美国 07 和 T 美国 US-02 |
 | Fallback | 香港、日本、新加坡、台湾、美国依次尝试 |
 | AI-Fallback | 美国、日本、新加坡依次尝试，需主动选择 |
-| Final | F 香港 07，仍可跟随 GlobalProxy |
+| Final | F 美国 07，仍可跟随 GlobalProxy |
 
 全部业务组都可选共享的「高倍率」。改动该组会影响所有指向它的业务。要让下载单独使用高倍率，在「Download 手选」中选择具体节点，再将 Download 切至「Download 手选」。下载结束后可在「Download 手选」中恢复 F 香港 00，或切回「低倍率自动」。Auto 与地区自动组只保留 1 倍和未标倍率节点，低倍率自动组单独筛选，两种故障转移只使用地区自动组。
 

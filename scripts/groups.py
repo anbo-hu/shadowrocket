@@ -26,7 +26,7 @@ NL04 = "荷兰-NL-4-:0.1"
 PREFERRED = {
     "GlobalProxy": US07, "Account": US02, "AI": US02, "Google": US02, "Dev": US07,
     "Download": HK00, "Media": US07, "Telegram": HK07, "Game": US07,
-    "Microsoft": HK07, "Apple": HK07, "Final": HK07,
+    "Microsoft": HK07, "Apple": HK07, "Final": US07,
 }
 BUSINESS = tuple(PREFERRED)
 DEFAULTS = {name: name + " 手选" for name in BUSINESS}

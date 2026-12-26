@@ -55,7 +55,7 @@ class ProfileTests(unittest.TestCase):
         hk, usa, nl = "🇭🇰 香港 | 07", "🇺🇸 美国 | 07", "荷兰-NL-4-:0.1"
         expected = {"GlobalProxy": usa, "Account": us, "AI": us, "Google": us, "Game": usa,
                     "Dev": usa, "Download": "🇭🇰 香港 | 00", "Media": usa, "Telegram": hk,
-                    "Microsoft": "DIRECT", "Apple": "DIRECT", "Final": hk,
+                    "Microsoft": "DIRECT", "Apple": "DIRECT", "Final": usa,
                     "低倍率": nl, "高倍率": "🇭🇰 香港 | 21 | 高倍率 *3",
                     "Flybit": usa, "trojanflare": us}
         for key in ("Microsoft", "Apple"):
