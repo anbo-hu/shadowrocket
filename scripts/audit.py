@@ -237,6 +237,7 @@ def validate(profile, ad, direct, lock):
         "komiic.com": "Media", "www.colamanga.com": "Media", "www.mangabz.com": "Media",
         "release-assets.githubusercontent.com": "Download", "cdn-lfs.hf.co": "Download",
         "production.cloudflare.docker.com": "Download", "files.pythonhosted.org": "Download",
+        "client-update.akamai.steamstatic.com": "Download",
         "steampipe.akamaized.net": "Download", "steampipe-kr.akamaized.net": "Download",
         "steampipe-partner.akamaized.net": "Download", "steam.apac.qtlglb.com": "Download",
         "steam.cdn.on.net": "Download", "steam.cdn.orcon.net.nz": "Download",

@@ -66,11 +66,44 @@ def check(heaven, online):
             lists[key] = lists[url] = sr
             print(name, len(sr), "identical entries")
 
+    # Offline fixtures model only the parent suffixes. Online, inspect each
+    # client's own Steam and SteamCN lists, including earlier direct matches.
+    for name, key in (("SteamCN", "bm-steam-cn"), ("Steam", "bm-steam")):
+        url = provider_url(name, lock[name]["sha"])
+        if online:
+            data = fetch(url)
+            require(digest(data) == lock[name]["digest"], "locked provider digest drift")
+            raw = fetch(plan["providers"][key]["url"]).decode("utf-8-sig")
+            mobile_rows = data.decode("utf-8-sig").splitlines()
+            desktop_rows = [x.strip()[2:].strip("'\"") for x in raw.splitlines() if x.strip().startswith("- ")]
+            for ref, lines in ((key, desktop_rows), (url, mobile_rows)):
+                lists[ref] = {x for x in lines if x.startswith(("DOMAIN,", "DOMAIN-SUFFIX,", "DOMAIN-KEYWORD,"))}
+                if name == "Steam":
+                    require("DOMAIN-SUFFIX,steamstatic.com" in lists[ref], "review Steam suffix coverage")
+        elif name == "Steam":
+            lists[key] = lists[url] = {"DOMAIN-SUFFIX,steamstatic.com", "DOMAIN-SUFFIX,steampowered.com"}
+
     def matches(host, spec):
-        kind, value = spec.split(",")
+        kind, value, *_ = spec.split(",")
+        if kind == "DOMAIN-KEYWORD":
+            return value in host
         return host == value or (kind == "DOMAIN-SUFFIX" and host.endswith("." + value))
 
     cases = {r.split(",")[1]: r.split(",")[2] for r in explicit}
+    steam = {
+        "client-update.akamai.steamstatic.com": "Download",
+        "avatars.fastly.steamstatic.com": "Game",
+        "shared.fastly.steamstatic.com": "Game",
+        "cdn.cloudflare.steamstatic.com": "Game",
+        "store.steampowered.com": "Game",
+        "api.steampowered.com": "Game",
+        "cache8-dfw2.steamcontent.com": "Download",
+    }
+    for host, want in steam.items():
+        require(cases.setdefault(host, want) == want, "Steam route conflict: " + host)
+    for rows in (desktop, mobile):
+        require("DOMAIN,client-update.akamai.steamstatic.com,Download" in rows, "missing client update rule")
+        require("DOMAIN-SUFFIX,steamstatic.com,Download" not in rows, "overbroad Steam download rule")
     # Ubisoft lists the same mainland host in both feeds. Domestic priority wins.
     overlap = lists.get("bm-game-download-cn", set()) & lists.get("bm-game-download", set())
     if online:
@@ -102,12 +135,12 @@ def check(heaven, online):
                 if any(matches(host, rule) for rule in candidates):
                     require(pending.pop(host) == target, f"{host} shadowed by {row}")
         require(not pending, f"uncovered hosts: {sorted(pending)}")
-    print("OK: matching game download routes for", len(cases), "hosts")
+    print("OK: matching Steam and game download routes for", len(cases), "hosts")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("heaven", type=Path, help="trusted Heaven checkout")
-    parser.add_argument("--online", action="store_true", help="compare both public download lists")
+    parser.add_argument("--online", action="store_true", help="check public Steam and game download lists")
     args = parser.parse_args()
     check(args.heaven.resolve(), args.online)
