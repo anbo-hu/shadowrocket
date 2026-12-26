@@ -52,12 +52,12 @@ class ProfileTests(unittest.TestCase):
         selected = dict(re.findall(r"^(.+?) = select,.*?policy-select-name=([^,\n]+)",
                                    self.profile, re.M))
         us = "美国-US-2-:1"
-        jp, usa, nl = "🇯🇵 日本 | 01", "🇺🇸 美国 | 07", "荷兰-NL-4-:0.1"
-        expected = {"GlobalProxy": jp, "Account": us, "AI": usa, "Google": usa, "Game": jp,
-                    "Dev": usa, "Download": nl, "Media": usa, "Telegram": "🇸🇬 新加坡 | 02",
-                    "Microsoft": jp, "Apple": jp, "Final": jp,
+        hk, usa, nl = "🇭🇰 香港 | 07", "🇺🇸 美国 | 07", "荷兰-NL-4-:0.1"
+        expected = {"GlobalProxy": hk, "Account": us, "AI": usa, "Google": usa, "Game": hk,
+                    "Dev": usa, "Download": "🇭🇰 香港 | 00", "Media": usa, "Telegram": hk,
+                    "Microsoft": hk, "Apple": hk, "Final": hk,
                     "低倍率": nl, "高倍率": "🇭🇰 香港 | 21 | 高倍率 *3",
-                    "Flybit": jp, "trojanflare": us}
+                    "Flybit": hk, "trojanflare": us}
         for key in ("Microsoft", "Apple"):
             self.assertIn(key + " = select," + key + " 手选,DIRECT,", self.profile)
         resolved = {k: selected[v] if v.endswith(" 手选") else v

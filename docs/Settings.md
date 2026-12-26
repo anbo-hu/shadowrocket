@@ -28,18 +28,19 @@
 
 | 组 | 首选 / 使用方法 |
 |---|---|
-| GlobalProxy、Game、Microsoft、Apple | F 日本 01。Game、Microsoft 和 Apple 保留 DIRECT |
+| GlobalProxy、Game、Microsoft、Apple | F 香港 07。Game、Microsoft 和 Apple 保留 DIRECT |
 | Account | T 美国 US-02。支付、身份验证、Steam 平台会话、商店和社区使用此组 |
 | AI、Google、Dev、Media | F 美国 07。各组独立选择，Google 仍可跟随 AI |
-| Download、低倍率 | T 荷兰 NL-04（0.1 倍）。SteamPipe 等下载使用 Download，国内镜像优先直连 |
-| Telegram | F 新加坡 02，可选新加坡自动 |
+| 低倍率 | T 荷兰 NL-04（0.1 倍） |
+| Download | F 香港 00（普通倍率）。SteamPipe 等下载使用 Download，国内镜像优先直连 |
+| Telegram | F 香港 07，可选香港自动或新加坡自动 |
 | 高倍率 | F 香港 21（3 倍）。仅在明确选用该组或节点时使用 |
-| Flybit、trojanflare | 分别预选 F 日本 01 和 T 美国 US-02 |
+| Flybit、trojanflare | 分别预选 F 香港 07 和 T 美国 US-02 |
 | Fallback | 香港、日本、新加坡、台湾、美国依次尝试 |
 | AI-Fallback | 美国、日本、新加坡依次尝试，需主动选择 |
-| Final | F 日本 01，仍可跟随 GlobalProxy |
+| Final | F 香港 07，仍可跟随 GlobalProxy |
 
-全部业务组都可选共享的「高倍率」。改动该组会影响所有指向它的业务。要让下载单独使用高倍率，在「Download 手选」中选择具体节点，再将 Download 切至「Download 手选」。下载结束后可在「Download 手选」中恢复 NL-04，或切回「低倍率自动」。Auto 与地区自动组只保留 1 倍和未标倍率节点，低倍率自动组单独筛选，两种故障转移只使用地区自动组。
+全部业务组都可选共享的「高倍率」。改动该组会影响所有指向它的业务。要让下载单独使用高倍率，在「Download 手选」中选择具体节点，再将 Download 切至「Download 手选」。下载结束后可在「Download 手选」中恢复 F 香港 00，或切回「低倍率自动」。Auto 与地区自动组只保留 1 倍和未标倍率节点，低倍率自动组单独筛选，两种故障转移只使用地区自动组。
 
 两端独立保存选择。Proxy 对应 GlobalProxy。业务组将默认项放在首位，设置 select=0 和 policy-select-name，自动组各自在本机测速。
 

@@ -19,20 +19,21 @@ ULTRA = rate(r"0\.(?:[01][0-9]*|20*)")
 
 # Match subscription remarks exactly, independent of subscription order.
 US02 = "美国-US-2-:1"
-JP01 = "🇯🇵 日本 | 01"
+HK00 = "🇭🇰 香港 | 00"
+HK07 = "🇭🇰 香港 | 07"
 US07 = "🇺🇸 美国 | 07"
 NL04 = "荷兰-NL-4-:0.1"
 PREFERRED = {
-    "GlobalProxy": JP01, "Account": US02, "AI": US07, "Google": US07, "Dev": US07,
-    "Download": NL04, "Media": US07, "Telegram": "🇸🇬 新加坡 | 02", "Game": JP01,
-    "Microsoft": JP01, "Apple": JP01, "Final": JP01,
+    "GlobalProxy": HK07, "Account": US02, "AI": US07, "Google": US07, "Dev": US07,
+    "Download": HK00, "Media": US07, "Telegram": HK07, "Game": HK07,
+    "Microsoft": HK07, "Apple": HK07, "Final": HK07,
 }
 BUSINESS = tuple(PREFERRED)
 DEFAULTS = {name: name + " 手选" for name in BUSINESS}
 DEFAULTS.update({name + " 手选": node for name, node in PREFERRED.items()})
 DEFAULTS.update({
     "低倍率": NL04, "高倍率": "🇭🇰 香港 | 21 | 高倍率 *3",
-    "Flybit": JP01, "trojanflare": US02,
+    "Flybit": HK07, "trojanflare": US02,
 })
 
 
