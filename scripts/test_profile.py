@@ -25,7 +25,7 @@ class ProfileTests(unittest.TestCase):
 
     def test_windows_selections(self):
         self.reject("policy-select-name=美国-US-2-:1", "policy-select-name=新加坡自动", "selection drift")
-        self.reject("Microsoft = select,Microsoft 手选,", "Microsoft = select,", "manual link")
+        self.reject("Microsoft = select,DIRECT,Microsoft 手选,", "Microsoft = select,DIRECT,", "manual link")
         self.reject(",policy-select-name=GlobalProxy 手选", "", "static selector options")
         self.reject("AI = select,AI 手选", "AI = select,AI 手选,policy-select-name=AI", "duplicate option")
 
@@ -35,7 +35,7 @@ class ProfileTests(unittest.TestCase):
         self.reject("Dev 手选 = select,", "Dev 手选 = select,hidden=1,", "automatic visibility")
         self.reject("AI 手选 = select,T-source,F-source", "AI 手选 = select,F-source",
                     "subscription scope")
-        self.reject("Apple = select,Apple 手选,DIRECT", "Apple = select,DIRECT,Apple 手选",
+        self.reject("Apple = select,DIRECT,Apple 手选", "Apple = select,Apple 手选,DIRECT",
                     "default order")
         self.reject("select=0", "select=1", "static selector")
         rows = groups()
@@ -53,13 +53,13 @@ class ProfileTests(unittest.TestCase):
                                    self.profile, re.M))
         us = "美国-US-2-:1"
         hk, usa, nl = "🇭🇰 香港 | 07", "🇺🇸 美国 | 07", "荷兰-NL-4-:0.1"
-        expected = {"GlobalProxy": hk, "Account": us, "AI": us, "Google": us, "Game": hk,
+        expected = {"GlobalProxy": usa, "Account": us, "AI": us, "Google": us, "Game": usa,
                     "Dev": usa, "Download": "🇭🇰 香港 | 00", "Media": usa, "Telegram": hk,
-                    "Microsoft": hk, "Apple": hk, "Final": hk,
+                    "Microsoft": "DIRECT", "Apple": "DIRECT", "Final": hk,
                     "低倍率": nl, "高倍率": "🇭🇰 香港 | 21 | 高倍率 *3",
-                    "Flybit": hk, "trojanflare": us}
+                    "Flybit": usa, "trojanflare": us}
         for key in ("Microsoft", "Apple"):
-            self.assertIn(key + " = select," + key + " 手选,DIRECT,", self.profile)
+            self.assertIn(key + " = select,DIRECT," + key + " 手选,", self.profile)
         resolved = {k: selected[v] if v.endswith(" 手选") else v
                     for k, v in selected.items() if not k.endswith(" 手选")}
         self.assertEqual(resolved, expected)

@@ -28,7 +28,8 @@
 
 | 组 | 首选 / 使用方法 |
 |---|---|
-| GlobalProxy、Game、Microsoft、Apple | F 香港 07。Game、Microsoft 和 Apple 保留 DIRECT |
+| GlobalProxy、Game | F 美国 07，Game 可选 DIRECT |
+| Microsoft、Apple | 默认 DIRECT，手选组预选 F 香港 07 |
 | Account | T 美国 US-02。支付、身份验证、Steam 平台会话、商店和社区使用此组 |
 | AI、Google | T 美国 US-02。各组独立选择，Google 仍可跟随 AI |
 | Dev、Media | F 美国 07 |
@@ -36,7 +37,7 @@
 | Download | F 香港 00（普通倍率）。SteamPipe 等下载使用 Download，国内镜像优先直连 |
 | Telegram | F 香港 07，可选香港自动或新加坡自动 |
 | 高倍率 | F 香港 21（3 倍）。仅在明确选用该组或节点时使用 |
-| Flybit、trojanflare | 分别预选 F 香港 07 和 T 美国 US-02 |
+| Flybit、trojanflare | 分别预选 F 美国 07 和 T 美国 US-02 |
 | Fallback | 香港、日本、新加坡、台湾、美国依次尝试 |
 | AI-Fallback | 美国、日本、新加坡依次尝试，需主动选择 |
 | Final | F 香港 07，仍可跟随 GlobalProxy |
@@ -45,7 +46,7 @@
 
 两端独立保存选择。Proxy 对应 GlobalProxy。业务组将默认项放在首位，设置 select=0 和 policy-select-name，自动组各自在本机测速。
 
-ChatGPT Voice 仅把官方 IPv4 地址的 UDP 3478 和 TCP 443 交给 AI。Wi-Fi 和蜂窝网络分别测试语音，检查客户端是否接受逻辑规则、目标节点是否支持 UDP。Apple News 走 GlobalProxy，Apple 与 Microsoft 的其他业务可在各自组里切换直连。Netflix、Disney+、Prime Video 等主站与专用媒体域名走 Media。
+ChatGPT Voice 仅把官方 IPv4 地址的 UDP 3478 和 TCP 443 交给 AI。Wi-Fi 和蜂窝网络分别测试语音，检查客户端是否接受逻辑规则、目标节点是否支持 UDP。Apple News 走 GlobalProxy，Apple 与 Microsoft 的其他业务默认直连。Netflix、Disney+、Prime Video 等主站与专用媒体域名走 Media。
 
 更新后从首页路牌进入「代理分组」，点组名检查蓝色对勾。首页节点单独选择。若客户端保留旧选择，按表手动校正一次，尤其检查 Game、Microsoft 和 Apple。若节点缺失，核对订阅更新、旗帜、空格及倍率后缀。需要固定出口时关闭「测试并选择最快服务器」。
 

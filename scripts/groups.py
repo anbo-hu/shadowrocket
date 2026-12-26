@@ -24,16 +24,17 @@ HK07 = "🇭🇰 香港 | 07"
 US07 = "🇺🇸 美国 | 07"
 NL04 = "荷兰-NL-4-:0.1"
 PREFERRED = {
-    "GlobalProxy": HK07, "Account": US02, "AI": US02, "Google": US02, "Dev": US07,
-    "Download": HK00, "Media": US07, "Telegram": HK07, "Game": HK07,
+    "GlobalProxy": US07, "Account": US02, "AI": US02, "Google": US02, "Dev": US07,
+    "Download": HK00, "Media": US07, "Telegram": HK07, "Game": US07,
     "Microsoft": HK07, "Apple": HK07, "Final": HK07,
 }
 BUSINESS = tuple(PREFERRED)
 DEFAULTS = {name: name + " 手选" for name in BUSINESS}
 DEFAULTS.update({name + " 手选": node for name, node in PREFERRED.items()})
 DEFAULTS.update({
+    "Microsoft": "DIRECT", "Apple": "DIRECT",
     "低倍率": NL04, "高倍率": "🇭🇰 香港 | 21 | 高倍率 *3",
-    "Flybit": HK07, "trojanflare": US02,
+    "Flybit": US07, "trojanflare": US02,
 })
 
 
