@@ -30,7 +30,8 @@
 |---|---|
 | GlobalProxy、Game、Microsoft、Apple | F 香港 07。Game、Microsoft 和 Apple 保留 DIRECT |
 | Account | T 美国 US-02。支付、身份验证、Steam 平台会话、商店和社区使用此组 |
-| AI、Google、Dev、Media | F 美国 07。各组独立选择，Google 仍可跟随 AI |
+| AI、Google | T 美国 US-02。各组独立选择，Google 仍可跟随 AI |
+| Dev、Media | F 美国 07 |
 | 低倍率 | T 荷兰 NL-04（0.1 倍） |
 | Download | F 香港 00（普通倍率）。SteamPipe 等下载使用 Download，国内镜像优先直连 |
 | Telegram | F 香港 07，可选香港自动或新加坡自动 |

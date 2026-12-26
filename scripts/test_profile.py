@@ -53,7 +53,7 @@ class ProfileTests(unittest.TestCase):
                                    self.profile, re.M))
         us = "美国-US-2-:1"
         hk, usa, nl = "🇭🇰 香港 | 07", "🇺🇸 美国 | 07", "荷兰-NL-4-:0.1"
-        expected = {"GlobalProxy": hk, "Account": us, "AI": usa, "Google": usa, "Game": hk,
+        expected = {"GlobalProxy": hk, "Account": us, "AI": us, "Google": us, "Game": hk,
                     "Dev": usa, "Download": "🇭🇰 香港 | 00", "Media": usa, "Telegram": hk,
                     "Microsoft": hk, "Apple": hk, "Final": hk,
                     "低倍率": nl, "高倍率": "🇭🇰 香港 | 21 | 高倍率 *3",

@@ -24,7 +24,7 @@ HK07 = "🇭🇰 香港 | 07"
 US07 = "🇺🇸 美国 | 07"
 NL04 = "荷兰-NL-4-:0.1"
 PREFERRED = {
-    "GlobalProxy": HK07, "Account": US02, "AI": US07, "Google": US07, "Dev": US07,
+    "GlobalProxy": HK07, "Account": US02, "AI": US02, "Google": US02, "Dev": US07,
     "Download": HK00, "Media": US07, "Telegram": HK07, "Game": HK07,
     "Microsoft": HK07, "Apple": HK07, "Final": HK07,
 }
