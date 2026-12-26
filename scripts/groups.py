@@ -19,21 +19,21 @@ ULTRA = rate(r"0\.(?:[01][0-9]*|20*)")
 
 # Match subscription remarks exactly, independent of subscription order.
 US02 = "美国-US-2-:1"
-DEFAULTS = {
-    "GlobalProxy": "美国自动", "Account": "Account 手选", "AI": "AI 手选", "Google": "AI", "Dev": "Dev 手选",
-    "Download": "低倍率自动",
-    "Media": "美国自动", "Telegram": "Telegram 手选", "Game": "Game 手选",
-    "Microsoft": "DIRECT", "Apple": "DIRECT", "低倍率": "日本-OS-2-:0.6",
-    "高倍率": "🇭🇰 香港 | 21 | 高倍率 *3", "Flybit": "🇺🇸 美国 | 03",
-    "trojanflare": US02, "Final": "GlobalProxy",
+JP01 = "🇯🇵 日本 | 01"
+US07 = "🇺🇸 美国 | 07"
+NL04 = "荷兰-NL-4-:0.1"
+PREFERRED = {
+    "GlobalProxy": JP01, "Account": US02, "AI": US07, "Google": US07, "Dev": US07,
+    "Download": NL04, "Media": US07, "Telegram": "🇸🇬 新加坡 | 02", "Game": JP01,
+    "Microsoft": JP01, "Apple": JP01, "Final": JP01,
 }
-
-
-BUSINESS = ("GlobalProxy", "Account", "AI", "Google", "Dev", "Download", "Media", "Telegram",
-            "Game", "Microsoft", "Apple", "Final")
-DEFAULTS.update({name + " 手选": US02 for name in BUSINESS})
-DEFAULTS["Telegram 手选"] = "🇸🇬 新加坡 | 01"
-DEFAULTS["Game 手选"] = "🇭🇰 香港 | 01"
+BUSINESS = tuple(PREFERRED)
+DEFAULTS = {name: name + " 手选" for name in BUSINESS}
+DEFAULTS.update({name + " 手选": node for name, node in PREFERRED.items()})
+DEFAULTS.update({
+    "低倍率": NL04, "高倍率": "🇭🇰 香港 | 21 | 高倍率 *3",
+    "Flybit": JP01, "trojanflare": US02,
+})
 
 
 def groups():

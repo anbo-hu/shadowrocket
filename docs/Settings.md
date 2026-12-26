@@ -28,31 +28,27 @@
 
 | 组 | 首选 / 使用方法 |
 |---|---|
-| GlobalProxy、Media | 美国自动。Media 也可手动选择低倍率自动或超低倍率自动 |
-| Account | 手选预选美国 T US-02，可换地区自动或 DIRECT。支付、Amazon、LinkedIn、Discord 和部分独立登录主机走此组。共享验证与 AI 需要同出口时，两组请选择同一节点。 |
-| AI、Google | AI 手选预选美国 T US-02。Google 默认跟随 AI，可切换到 Google 手选后独立选节点 |
-| Dev | Dev 手选预选美国 US-02（T）。开发 API、Git 操作和镜像认证保留原分流 |
-| Download | 低倍率自动。覆盖 GitHub Release、部分模型和软件包下载主机、Docker 专用下载主机与 SteamPipe 等 GameDownload 下载。国内镜像和 GameDownloadCN 优先直连，Steam 商店和 API 走 Game |
-| Game | 手选预选 F 香港 01，可切换香港自动、DIRECT 或其他地区 |
-| Telegram | 手选预选 F 新加坡 01，可选新加坡自动 |
-| Microsoft、Apple | DIRECT。Xbox 认证先于 Game，Apple News 特例优先于 Apple |
-| 低倍率 | 日本-OS-2-:0.6，候选为 0.x 倍节点 |
-| 高倍率 | 默认 F 香港 21，匹配两份订阅中标明高倍率或已识别倍率大于 1 的节点 |
-| Flybit、trojanflare | 分别预选美国 F 03 和 T US-02，允许手选本机场高倍率节点 |
+| GlobalProxy、Game、Microsoft、Apple | F 日本 01。Game、Microsoft 和 Apple 保留 DIRECT |
+| Account | T 美国 US-02。支付、身份验证、Steam 平台会话、商店和社区使用此组 |
+| AI、Google、Dev、Media | F 美国 07。各组独立选择，Google 仍可跟随 AI |
+| Download、低倍率 | T 荷兰 NL-04（0.1 倍）。SteamPipe 等下载使用 Download，国内镜像优先直连 |
+| Telegram | F 新加坡 02，可选新加坡自动 |
+| 高倍率 | F 香港 21（3 倍）。仅在明确选用该组或节点时使用 |
+| Flybit、trojanflare | 分别预选 F 日本 01 和 T 美国 US-02 |
 | Fallback | 香港、日本、新加坡、台湾、美国依次尝试 |
 | AI-Fallback | 美国、日本、新加坡依次尝试，需主动选择 |
-| Final | GlobalProxy |
+| Final | F 日本 01，仍可跟随 GlobalProxy |
 
-全部业务组都可选共享的「高倍率」。改动该组会影响所有指向它的业务。要让下载单独使用高倍率，在「Download 手选」中选择具体节点，再将 Download 切至「Download 手选」。下载结束后切回「低倍率自动」。Auto 与地区自动组只保留 1 倍和未标倍率节点，低倍率自动组单独筛选，两种故障转移只使用地区自动组。
+全部业务组都可选共享的「高倍率」。改动该组会影响所有指向它的业务。要让下载单独使用高倍率，在「Download 手选」中选择具体节点，再将 Download 切至「Download 手选」。下载结束后可在「Download 手选」中恢复 NL-04，或切回「低倍率自动」。Auto 与地区自动组只保留 1 倍和未标倍率节点，低倍率自动组单独筛选，两种故障转移只使用地区自动组。
 
 两端独立保存选择。Proxy 对应 GlobalProxy。业务组将默认项放在首位，设置 select=0 和 policy-select-name，自动组各自在本机测速。
 
-AI 和 Dev 通过各自手选组预选 trojanflare 美国 US-02。ChatGPT Voice 仅把官方 IPv4 地址的 UDP 3478 和 TCP 443 交给 AI。Wi-Fi 和蜂窝网络分别测试语音，检查客户端是否接受逻辑规则、目标节点是否支持 UDP。Apple News 走 GlobalProxy，Apple 与 Microsoft 的其他业务仍默认直连。Netflix、Disney+、Prime Video 等主站与专用媒体域名走 Media。
+ChatGPT Voice 仅把官方 IPv4 地址的 UDP 3478 和 TCP 443 交给 AI。Wi-Fi 和蜂窝网络分别测试语音，检查客户端是否接受逻辑规则、目标节点是否支持 UDP。Apple News 走 GlobalProxy，Apple 与 Microsoft 的其他业务可在各自组里切换直连。Netflix、Disney+、Prime Video 等主站与专用媒体域名走 Media。
 
 更新后从首页路牌进入「代理分组」，点组名检查蓝色对勾。首页节点单独选择。若客户端保留旧选择，按表手动校正一次，尤其检查 Game、Microsoft 和 Apple。若节点缺失，核对订阅更新、旗帜、空格及倍率后缀。需要固定出口时关闭「测试并选择最快服务器」。
 
 自动组包括 Auto、五个地区、低倍率和超低倍率。地区测试间隔为 600 秒，美国和低倍率 900 秒，超低倍率 1800 秒。超低倍率要求不高于 0.2 倍。原生客户端可能在隐藏、空组和嵌套组显示上有版本差异。若某组为空，先选可用的地区或机场组，避免继续依赖空组。
 
-订阅备注须与 use=true 的名称完全一致。静态配置不会改写设备中订阅的节点名。支持「美国-US-2-:1」「日本-OS-2-:0.6」以及原始的「日本 | 11 | *0.2」「美国-US-02-流量倍率：1.0」和标准化的「日本 [T] OS-02 · 0.6×」。客户端支持本地重命名时可为两来源分别加 [F]、[T] 标记，勿删除倍率。手选组仅使用 F-source 和 T-source。AI、Google 限美日新，Telegram 限港日新，Microsoft、Apple 限港日台新美，其余七组可选全部有效节点。除 Telegram 和 Game 外，手选组预选美国 US-02。账号地区限制是手动候选限制，嵌套入口仍可跨区。
+订阅备注须与 use=true 的名称完全一致。静态配置不会改写设备中订阅的节点名。支持「美国-US-2-:1」「日本-OS-2-:0.6」以及原始的「日本 | 11 | *0.2」「美国-US-02-流量倍率：1.0」和标准化的「日本 [T] OS-02 · 0.6×」。客户端支持本地重命名时可为两来源分别加 [F]、[T] 标记，勿删除倍率。手选组仅使用 F-source 和 T-source。AI、Google 限美日新，Telegram 限港日新，Microsoft、Apple 限港日台新美，其余七组可选全部有效节点。预选依赖节点名精确匹配，订阅内部排序由客户端决定。账号地区限制是手动候选限制，嵌套入口仍可跨区。
 
 初次导入后检查组内实际候选、隐藏状态、策略选择和重连后的持久性。不会从桌面读取账号、订阅或选择缓存。

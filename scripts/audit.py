@@ -72,7 +72,7 @@ def check_groups(text):
             require(graph[name][0] == choice, "default order: " + name)
         else:
             require(name in patterns and patterns[name].search(choice), "filtered default: " + name)
-    require(graph["Google"][:2] == ["AI", "Google 手选"] and "Google" in graph["Media"], "account links")
+    require(graph["Google"][:2] == ["Google 手选", "AI"] and "Google" in graph["Media"], "account links")
     require(graph["AI-Fallback"] == ["美国自动", "日本自动", "新加坡自动"], "AI fallback")
     require(graph["Fallback"] == ["香港自动", "日本自动", "新加坡自动", "台湾自动", "美国自动"],
             "fallback order")

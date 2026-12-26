@@ -25,8 +25,8 @@ class ProfileTests(unittest.TestCase):
 
     def test_windows_selections(self):
         self.reject("policy-select-name=美国-US-2-:1", "policy-select-name=新加坡自动", "selection drift")
-        self.reject("Microsoft = select,DIRECT,", "Microsoft = select,", "missing default member")
-        self.reject(",policy-select-name=美国自动", "", "static selector options")
+        self.reject("Microsoft = select,Microsoft 手选,", "Microsoft = select,", "manual link")
+        self.reject(",policy-select-name=GlobalProxy 手选", "", "static selector options")
         self.reject("AI = select,AI 手选", "AI = select,AI 手选,policy-select-name=AI", "duplicate option")
 
     def test_static_and_manual_separation(self):
@@ -35,7 +35,7 @@ class ProfileTests(unittest.TestCase):
         self.reject("Dev 手选 = select,", "Dev 手选 = select,hidden=1,", "automatic visibility")
         self.reject("AI 手选 = select,T-source,F-source", "AI 手选 = select,F-source",
                     "subscription scope")
-        self.reject("Apple = select,DIRECT,Apple 手选", "Apple = select,Apple 手选,DIRECT",
+        self.reject("Apple = select,Apple 手选,DIRECT", "Apple = select,DIRECT,Apple 手选",
                     "default order")
         self.reject("select=0", "select=1", "static selector")
         rows = groups()
@@ -52,18 +52,21 @@ class ProfileTests(unittest.TestCase):
         selected = dict(re.findall(r"^(.+?) = select,.*?policy-select-name=([^,\n]+)",
                                    self.profile, re.M))
         us = "美国-US-2-:1"
-        expected = {"GlobalProxy": "美国自动", "Account": us, "AI": us, "Google": "AI", "Game": "🇭🇰 香港 | 01",
-                    "Dev": us, "Download": "低倍率自动", "Media": "美国自动", "Telegram": "🇸🇬 新加坡 | 01",
-                    "Microsoft": "DIRECT", "Apple": "DIRECT", "Final": "GlobalProxy",
-                    "低倍率": "日本-OS-2-:0.6", "高倍率": "🇭🇰 香港 | 21 | 高倍率 *3",
-                    "Flybit": "🇺🇸 美国 | 03", "trojanflare": us}
+        jp, usa, nl = "🇯🇵 日本 | 01", "🇺🇸 美国 | 07", "荷兰-NL-4-:0.1"
+        expected = {"GlobalProxy": jp, "Account": us, "AI": usa, "Google": usa, "Game": jp,
+                    "Dev": usa, "Download": nl, "Media": usa, "Telegram": "🇸🇬 新加坡 | 02",
+                    "Microsoft": jp, "Apple": jp, "Final": jp,
+                    "低倍率": nl, "高倍率": "🇭🇰 香港 | 21 | 高倍率 *3",
+                    "Flybit": jp, "trojanflare": us}
+        for key in ("Microsoft", "Apple"):
+            self.assertIn(key + " = select," + key + " 手选,DIRECT,", self.profile)
         resolved = {k: selected[v] if v.endswith(" 手选") else v
                     for k, v in selected.items() if not k.endswith(" 手选")}
         self.assertEqual(resolved, expected)
 
     def test_download_and_high_rate(self):
-        self.reject("Download = select,低倍率自动,Download 手选",
-                    "Download = select,Download 手选,低倍率自动", "default order")
+        self.reject("Download = select,Download 手选,低倍率自动",
+                    "Download = select,低倍率自动,Download 手选", "default order")
         self.reject("DOMAIN,release-assets.githubusercontent.com,Download",
                     "DOMAIN,release-assets.githubusercontent.com,Dev", "route regression")
         self.reject("AI-Fallback = fallback,美国自动", "AI-Fallback = fallback,高倍率", "AI fallback")
@@ -142,7 +145,7 @@ class ProfileTests(unittest.TestCase):
 
     def test_scope(self):
         self.assertNotIn("[Proxy]", self.profile)
-        self.assertEqual(self.profile.count("\nDownload = select,低倍率自动,Download 手选,"), 1)
+        self.assertEqual(self.profile.count("\nDownload = select,Download 手选,低倍率自动,"), 1)
         self.assertNotRegex(self.profile, r"(?im)^DOMAIN-SUFFIX,(stripe\.com|auth0\.com),AI")
 
     def test_comics(self):
