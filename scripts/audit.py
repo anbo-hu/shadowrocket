@@ -204,13 +204,15 @@ def validate(profile, ad, direct, lock):
     require(rows.index("DOMAIN,dl.steam.ksyna.com,DIRECT") < remote["GameDownloadCN"]
             < rows.index("DOMAIN,steampipe.akamaized.net,Download")
             < rows.index("DOMAIN-SUFFIX,steamcontent.com,Download") < remote["GameDownload"]
-            < rows.index("DOMAIN-SUFFIX,xboxlive.com,Game") < remote["SteamCN"]
+            < rows.index("DOMAIN-SUFFIX,cm.steampowered.com,Account")
+            < rows.index("DOMAIN-SUFFIX,steampowered.com,Account")
+            < rows.index("DOMAIN-SUFFIX,xboxlive.com,Game") < remote["Steam"]
             and remote["GameDownload"] < rows.index("DOMAIN-SUFFIX,microsoft.com,Microsoft"),
             "game download priority")
-    require(remote["SteamCN"] < remote["Steam"] < remote["Game"] < remote["Microsoft"]
+    require("SteamCN" not in remote and remote["Steam"] < remote["Game"] < remote["Microsoft"]
             and remote["Xbox"] < remote["Game"] and remote["AppleNews"] < remote["Apple"]
             and remote["YouTube"] < remote["Google"], "provider order")
-    require(rows.index("DOMAIN-SUFFIX,steamcontent.com,Download") < remote["SteamCN"]
+    require(rows.index("DOMAIN-SUFFIX,steamcontent.com,Download") < remote["Steam"]
             and rows.index("DOMAIN-SUFFIX,googlevideo.com,Media") < remote["YouTube"]
             and rows.index("DOMAIN,login.live.com,Microsoft") < remote["Game"], "service priority")
     # Explicit local routing probes; no claims about rules inside external lists.
@@ -242,8 +244,11 @@ def validate(profile, ad, direct, lock):
         "steampipe-partner.akamaized.net": "Download", "steam.apac.qtlglb.com": "Download",
         "steam.cdn.on.net": "Download", "steam.cdn.orcon.net.nz": "Download",
         "steam.cdn.slingshot.co.nz": "Download", "steam.cdn.webra.ru": "Download",
-        "alibaba.cdn.steampipe.steamcontent.com": "DIRECT", "api.steampowered.com": "Game",
-        "store.steampowered.com": "Game", "steamcommunity.com": "Game",
+        "alibaba.cdn.steampipe.steamcontent.com": "DIRECT", "api.steampowered.com": "Account",
+        "store.steampowered.com": "Account", "steamcommunity.com": "Account",
+        "cm.steampowered.com": "Account", "steamserver.net": "Game",
+        "steamstatic.com": "GlobalProxy", "steamusercontent.com": "GlobalProxy",
+        "steambroadcast.akamaized.net": "Download", "steamvideo-a.akamaihd.net": "Download",
         "steamcontent.com": "Download", "dl.steam.ksyna.com": "DIRECT", "t.me": "Telegram",
         "news-client-search.apple.com": "GlobalProxy", "appleid.apple.com": "Apple",
     }.items():

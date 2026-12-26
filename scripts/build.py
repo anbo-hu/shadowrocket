@@ -20,9 +20,9 @@ SOURCE = "sr_top500_whitelist_ad.conf"
 ORDER = [
     "Account", "Telegram", "AI", "Google", "Download", "Dev", "Media",
     "GameMirrors", ("GameDownloadCN", "DIRECT"), "SteamCDN", ("GameDownload", "Download"),
-    "Game", "Apple", "Microsoft", "Extra",
+    "SteamServices", "Game", "Apple", "Microsoft", "Extra",
     ("Telegram", "Telegram"), ("GitHub", "Dev"), ("Docker", "Dev"),
-    ("SteamCN", "DIRECT"), ("Steam", "Game"), ("Xbox", "Game"), ("Game", "Game"),
+    ("Steam", "Game"), ("Xbox", "Game"), ("Game", "Game"),
     ("OneDrive", "Microsoft"), ("Bing", "Microsoft"), ("Microsoft", "Microsoft"),
     ("AppleNews", "GlobalProxy"), ("iCloud", "Apple"), ("Apple", "Apple"),
     ("YouTube", "Google"), ("Google", "Google"),
@@ -84,6 +84,8 @@ def game_rules(lock):
     record = lock["providers"]["Game"]
     if digest(source.encode()) != record["digest"]:
         raise ValueError("game source digest mismatch")
+    owned = {row.split(",")[1] for row in rules("SteamServices")}
+    owned.update({"xz.pphimalayanrt.com", "login.live.com", "ea.tt.omtrdc.net", "steamcontent.com"})
     result = []
     count = 0
     for line in source.lstrip("\ufeff").splitlines():
@@ -99,8 +101,7 @@ def game_rules(lock):
             result.append(f"IP-CIDR,{net},Game,no-resolve")
         elif re.fullmatch(r"DOMAIN(?:-SUFFIX|-KEYWORD)?,[a-zA-Z0-9._-]{3,}", line):
             # Already owned by regional mirrors, account login, ads or SteamPipe.
-            if line.split(",")[1] not in {"xz.pphimalayanrt.com", "login.live.com",
-                                         "ea.tt.omtrdc.net", "steamcontent.com"}:
+            if line.split(",")[1] not in owned:
                 result.append(line + ",Game")
         else:
             raise ValueError("review game syntax")

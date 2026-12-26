@@ -23,7 +23,11 @@ def check(heaven, online):
     for rows in (desktop, mobile):
         require([r for r in rows if r in explicit] == explicit, "local CDN list mismatch")
 
-    account = rules("Account")
+    services = rules("SteamServices")
+    for rows, proxy in ((desktop, "Proxy"), (mobile, "GlobalProxy")):
+        expected = [r.replace(",GlobalProxy", "," + proxy) for r in services]
+        require([r for r in rows if r in expected] == expected, "Steam service drift")
+    account = rules("Account") + [r for r in services if r.endswith(",Account")]
     for rows in (desktop, mobile):
         require([r for r in rows if r.endswith(",Account") and r.startswith(("DOMAIN,", "DOMAIN-SUFFIX,"))
                  and r != "DOMAIN,challenges.cloudflare.com,Account"] == account, "Account route drift")
@@ -53,7 +57,7 @@ def check(heaven, online):
         url = provider_url(name, lock[name]["sha"])
         for rows, ref in ((desktop, key), (mobile, url)):
             pos = rows.index(f"RULE-SET,{ref},{target}")
-            require(pos < rows.index("DOMAIN-SUFFIX,cm.steampowered.com,Game"), "game shadow")
+            require(pos < rows.index("DOMAIN-SUFFIX,cm.steampowered.com,Account"), "game shadow")
             if target == "Download":
                 require(rows.index("DOMAIN-SUFFIX,steamcontent.com,Download") < pos, "SteamPipe priority")
         if online:
@@ -66,22 +70,20 @@ def check(heaven, online):
             lists[key] = lists[url] = sr
             print(name, len(sr), "identical entries")
 
-    # Offline fixtures model only the parent suffixes. Online, inspect each
-    # client's own Steam and SteamCN lists, including earlier direct matches.
-    for name, key in (("SteamCN", "bm-steam-cn"), ("Steam", "bm-steam")):
-        url = provider_url(name, lock[name]["sha"])
-        if online:
-            data = fetch(url)
-            require(digest(data) == lock[name]["digest"], "locked provider digest drift")
-            raw = fetch(plan["providers"][key]["url"]).decode("utf-8-sig")
-            mobile_rows = data.decode("utf-8-sig").splitlines()
-            desktop_rows = [x.strip()[2:].strip("'\"") for x in raw.splitlines() if x.strip().startswith("- ")]
-            for ref, lines in ((key, desktop_rows), (url, mobile_rows)):
-                lists[ref] = {x for x in lines if x.startswith(("DOMAIN,", "DOMAIN-SUFFIX,", "DOMAIN-KEYWORD,"))}
-                if name == "Steam":
-                    require("DOMAIN-SUFFIX,steamstatic.com" in lists[ref], "review Steam suffix coverage")
-        elif name == "Steam":
-            lists[key] = lists[url] = {"DOMAIN-SUFFIX,steamstatic.com", "DOMAIN-SUFFIX,steampowered.com"}
+    require("SteamCN" not in lock and "bm-steam-cn" not in plan["providers"], "broad SteamCN direct")
+    key = "bm-steam"
+    url = provider_url("Steam", lock["Steam"]["sha"])
+    if online:
+        data = fetch(url)
+        require(digest(data) == lock["Steam"]["digest"], "locked provider digest drift")
+        raw = fetch(plan["providers"][key]["url"]).decode("utf-8-sig")
+        mobile_rows = data.decode("utf-8-sig").splitlines()
+        desktop_rows = [x.strip()[2:].strip("'\"") for x in raw.splitlines() if x.strip().startswith("- ")]
+        for ref, lines in ((key, desktop_rows), (url, mobile_rows)):
+            lists[ref] = {x for x in lines if x.startswith(("DOMAIN,", "DOMAIN-SUFFIX,", "DOMAIN-KEYWORD,"))}
+            require("DOMAIN-SUFFIX,steamstatic.com" in lists[ref], "review Steam suffix coverage")
+    else:
+        lists[key] = lists[url] = {"DOMAIN-SUFFIX,steamstatic.com", "DOMAIN-SUFFIX,steampowered.com"}
 
     def matches(host, spec):
         kind, value, *_ = spec.split(",")
@@ -92,11 +94,22 @@ def check(heaven, online):
     cases = {r.split(",")[1]: r.split(",")[2] for r in explicit}
     steam = {
         "client-update.akamai.steamstatic.com": "Download",
-        "avatars.fastly.steamstatic.com": "Game",
-        "shared.fastly.steamstatic.com": "Game",
-        "cdn.cloudflare.steamstatic.com": "Game",
-        "store.steampowered.com": "Game",
-        "api.steampowered.com": "Game",
+        "avatars.fastly.steamstatic.com": "Proxy",
+        "shared.fastly.steamstatic.com": "Proxy",
+        "cdn.cloudflare.steamstatic.com": "Proxy",
+        "store.steampowered.com": "Account",
+        "api.steampowered.com": "Account",
+        "login.steampowered.com": "Account",
+        "checkout.steampowered.com": "Account",
+        "help.steampowered.com": "Account",
+        "test.cm.steampowered.com": "Account",
+        "steamcommunity.com": "Account",
+        "s.team": "Account",
+        "test.steamserver.net": "Game",
+        "test.steamusercontent.com": "Proxy",
+        "steamuserimages-a.akamaihd.net": "Proxy",
+        "steambroadcast.akamaized.net": "Download",
+        "steamvideo-a.akamaihd.net": "Download",
         "cache8-dfw2.steamcontent.com": "Download",
     }
     for host, want in steam.items():
@@ -117,8 +130,8 @@ def check(heaven, online):
             require(cases.setdefault(host, expected) == expected, "download conflict: " + host)
             if kind == "DOMAIN-SUFFIX":
                 cases["probe." + host] = target
-    for rows in (desktop, mobile):
-        pending = dict(cases)
+    for rows, proxy in ((desktop, "Proxy"), (mobile, "GlobalProxy")):
+        pending = {h: proxy if t == "Proxy" else t for h, t in cases.items()}
         for row in rows:
             if not pending:
                 break
