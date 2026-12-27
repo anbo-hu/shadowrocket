@@ -623,8 +623,8 @@
     "IP-CIDR,211.115.104.1/32,no-resolve\n"
   ],
   "john": {
-    "digest": "3ef2a344403a483f507002555bd5142e4cc5b38c606196d4fa8bebd4ae8794c7",
-    "sha": "78acf970e8eb8aaa100477701660b3285f93f278"
+    "digest": "8cf4f1af315b661778990779b9be1d54d2be28331029ece09d186c41a7a20b72",
+    "sha": "216e663f478537c6598a9c232594998089c120f5"
   },
   "providers": {
     "Apple": {
