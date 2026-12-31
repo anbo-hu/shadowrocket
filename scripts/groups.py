@@ -32,6 +32,9 @@ BUSINESS = tuple(PREFERRED)
 DEFAULTS = {name: name + " 手选" for name in BUSINESS}
 DEFAULTS.update({name + " 手选": node for name, node in PREFERRED.items()})
 DEFAULTS.update({
+    "GlobalProxy": "US-Fallback", "Dev": "US-Fallback", "Media": "US-Fallback",
+    "Game": "US-Fallback", "Account": "US-Stable", "Google": "US-Stable",
+    "Download": "HK-Fallback", "Telegram": "HK-Fallback", "Final": "GlobalProxy",
     "Microsoft": "DIRECT", "Apple": "DIRECT",
     "低倍率": NL04, "高倍率": "🇭🇰 香港 | 21 | 高倍率 *3",
     "Flybit": US07, "trojanflare": US02,
@@ -61,7 +64,7 @@ def groups():
     all_nodes = MANUAL + SOURCE + ".*$"
     five = MANUAL + SOURCE + ".*(" + "|".join(REGIONS) + ").*$"
     vendors = ["Flybit", "trojanflare"]
-    common = ["GlobalProxy", "Auto", "Fallback"]
+    common = ["GlobalProxy", "Auto", "Emergency"]
     economy = ["低倍率", "低倍率自动", "超低倍率自动"]
     ai = ["美国自动", "日本自动", "新加坡自动", "AI-Fallback", "GlobalProxy"]
     ai_filter = MANUAL + SOURCE + ".*(美国|日本|新加坡).*$"
@@ -80,19 +83,19 @@ def groups():
         add(name, choices)
         filters[name] = pattern
 
-    service("GlobalProxy", ["美国自动", "Auto", "Fallback", *AUTO[:-1], "低倍率", *vendors], all_nodes)
+    service("GlobalProxy", ["美国自动", "Auto", "Emergency", *AUTO[:-1], "低倍率", *vendors], all_nodes)
     service("Account", ["美国自动", *AUTO[:-1], *common, "DIRECT"], all_nodes)
     service("AI", ai, ai_filter)
     service("Google", ["AI", *ai], ai_filter)
     service("Dev", ["美国自动", *AUTO[:-1], *common, *economy, *vendors], all_nodes)
     service("Download", ["低倍率自动", "超低倍率自动", "低倍率", "美国自动", *AUTO[:-1],
-                         "Auto", "Fallback", "GlobalProxy", *vendors], all_nodes)
+                         "Auto", "Emergency", "GlobalProxy", *vendors], all_nodes)
     service("Media", ["美国自动", *economy[:2], *AUTO[:-1], "超低倍率自动", "Google", *common, *vendors], all_nodes)
-    service("Telegram", ["新加坡自动", "香港自动", "日本自动", "GlobalProxy"], MANUAL + SOURCE + ".*(香港|日本|新加坡).*$")
+    service("Telegram", ["新加坡自动", "香港自动", "日本自动", "GlobalProxy", "Emergency"], MANUAL + SOURCE + ".*(香港|日本|新加坡).*$")
     service("Game", ["DIRECT", *AUTO, *common, "低倍率", *vendors], all_nodes)
     for name in ("Microsoft", "Apple"):
         service(name, ["DIRECT", *AUTO, *common, *vendors], five)
-    service("Final", ["GlobalProxy", "DIRECT", *AUTO, "Auto", "Fallback", *vendors], all_nodes)
+    service("Final", ["GlobalProxy", "DIRECT", *AUTO, "Auto", "Emergency", *vendors], all_nodes)
     for name in BUSINESS:
         add(name + " 手选", both, filters[name])
 
@@ -100,13 +103,28 @@ def groups():
     add("高倍率", both, rf"^(?!.*(?:{STATUS})).*(?:{HIGH}).*$")
     for vendor, label in zip(vendors, ("F-source", "T-source")):
         add(vendor, [label, "use=true"], MANUAL + ".*$")
-    add("Fallback", ["香港自动", "日本自动", "新加坡自动", "台湾自动", "美国自动"],
-        kind="fallback", seconds=600)
-    add("AI-Fallback", ["美国自动", "日本自动", "新加坡自动"], kind="fallback", seconds=600)
+    for name, members in (
+        ("US-Fallback", ["US-T-Auto", "US-F-Auto"]),
+        ("HK-Fallback", ["HK-F-Auto", "HK-T-Auto"]),
+        ("US-Stable", ["T-US-02", "US-T-Auto", "US-F-Auto"]),
+        ("AI-Fallback", ["US-Fallback", "日本自动", "新加坡自动"]),
+        ("Emergency", ["HK-Fallback", "日本自动", "新加坡自动", "台湾自动", "US-Fallback"]),
+    ):
+        add(name, members, kind="fallback", seconds=300)
     add("Auto", both, STANDARD + ".*(" + "|".join(REGIONS) + ").*$", "url-test", 600, 30)
     for region, tolerance in zip(REGIONS, (20, 25, 25, 30, 50)):
         add(region + "自动", both, STANDARD + ".*" + region + ".*$", "url-test",
             900 if region == "美国" else 600, tolerance)
+    # T's Hong Kong nodes are labelled 0.7x. Keep them as the second source.
+    for code, region in (("US", "美国"), ("HK", "香港")):
+        for source in ("T", "F"):
+            prefix = NORMAL if (code, source) == ("HK", "T") else STANDARD
+            add(f"{code}-{source}-Auto", [source + "-source", "use=true"],
+                prefix + ".*" + region + ".*$", "url-test", 600, 80)
+    # Match the preferred T node across raw and normalized subscription labels.
+    add("T-US-02", ["T-source", "use=true"],
+        STANDARD + r".*美国(?:-US-0?2-(?:流量倍率)?[:：]1(?:\.0+)?| \[T\] US-02 · 1(?:\.0+)?×)$",
+        "url-test", 600, 80)
     add("低倍率自动", both, LOW, "url-test", 900, 50)
     add("超低倍率自动", both, ULTRA, "url-test", 1800, 100)
     return rows

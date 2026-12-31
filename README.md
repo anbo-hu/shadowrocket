@@ -17,10 +17,12 @@
 
 - [DNS-AntiLeak.sgmodule](DNS-AntiLeak.sgmodule) 管理隧道排除、回环、本地组播、代理 DNS、UDP 和公网 IPv6 限制。
 - [rules](rules) 保存带策略的本地规则片段。认证例外先于广告，精确业务先于外部列表。YouTube 网页和 API 走 Google，视频和缩略图走 Media。Netflix 保持整站 Media。
-- [账号清单](rules/Account.list) 中的支付、身份验证和独立登录主机走 Account，默认手选美国 US-02。Pixiv 登录走 Account，图片和主站走 Media。
+- [账号清单](rules/Account.list) 中的支付、身份验证和独立登录主机走 Account，默认由 US-Stable 优先使用 T 美国 US-02。Pixiv 登录走 Account，图片和主站走 Media。
 - 漫画平台其余请求按[域名清单](rules/Media.list)走 Media，包括 JM、E-Hentai / ExHentai、nhentai、MangaDex、WEBTOON、哔咔、Pixiv、拷贝漫画、漫画柜、包子漫画、Komiic、ColaManga 和 MangaBZ。保留前置广告拦截，不新增大陆漫画平台。
-- [独立下载域名](rules/Download.list)、[Steam 国际 CDN](rules/SteamCDN.list) 和 GameDownload 走 Download，[国内镜像](rules/GameMirrors.list) 和 GameDownloadCN 直连。Download 首选手选组的 F 香港 00（普通倍率），仍可切换低倍率自动。所有业务均可选择共享高倍率组，也可通过同名手选组独立选高倍率节点。
-- [scripts/groups.py](scripts/groups.py) 按顺序生成 12 个业务组、12 个同名手选组和 6 个辅助组，共 30 个可见组。另有 8 个隐藏自动组。测速依据延迟，无法保证吞吐、地区解锁或公网 IP 固定。
+- [独立下载域名](rules/Download.list)、[Steam 国际 CDN](rules/SteamCDN.list) 和 GameDownload 走 Download，[国内镜像](rules/GameMirrors.list) 和 GameDownloadCN 直连。Download 默认通过 HK-Fallback 优先使用 F 香港节点，仍可切换低倍率自动。所有业务均可选择共享高倍率组，也可通过同名手选组独立选高倍率节点。
+- [scripts/groups.py](scripts/groups.py) 按顺序生成 12 个业务组、12 个同名手选组和 9 个辅助组，共 33 个可见组。另有 13 个隐藏自动组。测速依据延迟，无法保证吞吐、地区解锁或公网 IP 固定。
+- GlobalProxy、Game、Dev、Media 默认使用 US-Fallback，Final 跟随 GlobalProxy。Account 和 Google 使用 US-Stable，Telegram 和 Download 使用 HK-Fallback。AI 保留手选 T 美国 US-02，可切到 AI-Fallback。
+- [Steam 云存储](rules/SteamCloud.list) 走 Game，优先于 Google 通用规则。跨地区应急时手动选择 Emergency，恢复后切回原组。旧配置更新后请核对设备保留的选择。
 - [生成来源](generated/sources.json) 记录上游提交和文件 SHA-256。广告和 Top500 直连片段内嵌于主配置，Game 列表过滤后内嵌，另外 16 份第三方业务列表用固定提交的 HTTPS 链接加载。首次联网需要能访问 GitHub Raw。
 - [更新与审计](docs/Maintenance.md) 说明每日构建、回退、上游信任边界和离线复现。
 

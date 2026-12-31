@@ -26,12 +26,12 @@ class ProfileTests(unittest.TestCase):
     def test_windows_selections(self):
         self.reject("policy-select-name=美国-US-2-:1", "policy-select-name=新加坡自动", "selection drift")
         self.reject("Microsoft = select,DIRECT,Microsoft 手选,", "Microsoft = select,DIRECT,", "manual link")
-        self.reject(",policy-select-name=GlobalProxy 手选", "", "static selector options")
+        self.reject(",policy-select-name=US-Fallback", "", "static selector options")
         self.reject("AI = select,AI 手选", "AI = select,AI 手选,policy-select-name=AI", "duplicate option")
 
     def test_static_and_manual_separation(self):
         self.reject("Dev = select,", "Dev = select,policy-regex-filter=.*,", "static selector")
-        self.reject("Dev = select,Dev 手选,美国自动", "Dev = select,Media 手选,美国自动", "manual link")
+        self.reject("Dev = select,US-Fallback,Dev 手选,美国自动", "Dev = select,US-Fallback,Media 手选,美国自动", "manual link")
         self.reject("Dev 手选 = select,", "Dev 手选 = select,hidden=1,", "automatic visibility")
         self.reject("AI 手选 = select,T-source,F-source", "AI 手选 = select,F-source",
                     "subscription scope")
@@ -52,10 +52,11 @@ class ProfileTests(unittest.TestCase):
         selected = dict(re.findall(r"^(.+?) = select,.*?policy-select-name=([^,\n]+)",
                                    self.profile, re.M))
         us = "美国-US-2-:1"
-        hk, usa, nl = "🇭🇰 香港 | 07", "🇺🇸 美国 | 07", "荷兰-NL-4-:0.1"
-        expected = {"GlobalProxy": usa, "Account": us, "AI": us, "Google": us, "Game": usa,
-                    "Dev": usa, "Download": "🇭🇰 香港 | 00", "Media": usa, "Telegram": hk,
-                    "Microsoft": "DIRECT", "Apple": "DIRECT", "Final": usa,
+        usa, nl = "🇺🇸 美国 | 07", "荷兰-NL-4-:0.1"
+        expected = {"GlobalProxy": "US-Fallback", "Account": "US-Stable", "AI": us,
+                    "Google": "US-Stable", "Game": "US-Fallback", "Dev": "US-Fallback",
+                    "Download": "HK-Fallback", "Media": "US-Fallback", "Telegram": "HK-Fallback",
+                    "Microsoft": "DIRECT", "Apple": "DIRECT", "Final": "GlobalProxy",
                     "低倍率": nl, "高倍率": "🇭🇰 香港 | 21 | 高倍率 *3",
                     "Flybit": usa, "trojanflare": us}
         for key in ("Microsoft", "Apple"):
@@ -65,11 +66,11 @@ class ProfileTests(unittest.TestCase):
         self.assertEqual(resolved, expected)
 
     def test_download_and_high_rate(self):
-        self.reject("Download = select,Download 手选,低倍率自动",
-                    "Download = select,低倍率自动,Download 手选", "default order")
+        self.reject("Download = select,HK-Fallback,Download 手选,低倍率自动",
+                    "Download = select,低倍率自动,Download 手选,HK-Fallback", "default order")
         self.reject("DOMAIN,release-assets.githubusercontent.com,Download",
                     "DOMAIN,release-assets.githubusercontent.com,Dev", "route regression")
-        self.reject("AI-Fallback = fallback,美国自动", "AI-Fallback = fallback,高倍率", "AI fallback")
+        self.reject("AI-Fallback = fallback,US-Fallback", "AI-Fallback = fallback,高倍率", "fallback order: AI-Fallback")
         patterns = {s.split(" = ")[0]: re.compile(s.split("policy-regex-filter=")[1])
                     for s in groups() if "policy-regex-filter=" in s}
         for rate in ("0.2", "1", "1.00", "1.01", "1.5", "2", "3.0", "10"):
@@ -78,6 +79,34 @@ class ProfileTests(unittest.TestCase):
                 self.assertRegex(label, patterns["Download 手选"])
                 self.assertEqual(bool(patterns["高倍率"].search(label)), float(rate) > 1)
                 self.assertEqual(bool(patterns["日本自动"].search(label)), float(rate) == 1)
+
+    def test_failover(self):
+        self.reject("Emergency = fallback,HK-Fallback", "Emergency = fallback,Game", "cycle")
+        self.reject("US-Fallback = fallback,US-T-Auto,US-F-Auto",
+                    "US-Fallback = fallback,US-F-Auto,US-T-Auto", "fallback order")
+        self.reject("US-T-Auto = url-test,T-source", "US-T-Auto = url-test,F-source",
+                    "subscription scope")
+        self.reject("interval=300,timeout=5", "interval=300,timeout=50", "health check")
+        filters = {s.split(" = ")[0]: re.compile(s.split("policy-regex-filter=")[1])
+                   for s in groups() if "policy-regex-filter=" in s}
+        for label in ("美国-US-2-:1", "美国-US-02-流量倍率：1.0", "🇺🇸 美国 [T] US-02 · 1×"):
+            self.assertRegex(label, filters["T-US-02"])
+        for label in ("美国-US-12-:1", "美国-US-2-:1.2", "美国-US-2-:0.7"):
+            self.assertNotRegex(label, filters["T-US-02"])
+        for pool, good, bad in (("HK-T-Auto", "中国香港-HK-1-:0.7", "美国-US-2-:1"),
+                                ("HK-F-Auto", "香港 | 00", "香港 | 21 | 高倍率 *3"),
+                                ("US-T-Auto", "美国-US-2-:1", "美国-US-2-:1.1"),
+                                ("US-F-Auto", "美国 | 01", "美国 | 11 | *0.2")):
+            self.assertRegex(good, filters[pool])
+            self.assertNotRegex(bad, filters[pool])
+
+    def test_steam_cloud(self):
+        self.reject("steamcloud*.storage.googleapis.com,Game",
+                    "steamcloud*.storage.googleapis.com,Google", "Steam Cloud priority")
+        self.reject("steamcloud*.s3.*.amazonaws.com", "steamcloud*.s3.eu.amazonaws.com",
+                    "route regression")
+        self.assertLess(self.profile.index("# SteamCloud"),
+                        self.profile.index("DOMAIN-SUFFIX,googleapis.com,Google"))
 
     def test_mobile_labels(self):
         filters = {s.split(" = ")[0]: re.compile(s.split("policy-regex-filter=")[1])
@@ -145,7 +174,7 @@ class ProfileTests(unittest.TestCase):
 
     def test_scope(self):
         self.assertNotIn("[Proxy]", self.profile)
-        self.assertEqual(self.profile.count("\nDownload = select,Download 手选,低倍率自动,"), 1)
+        self.assertEqual(self.profile.count("\nDownload = select,HK-Fallback,Download 手选,低倍率自动,"), 1)
         self.assertNotRegex(self.profile, r"(?im)^DOMAIN-SUFFIX,(stripe\.com|auth0\.com),AI")
 
     def test_comics(self):

@@ -13,8 +13,17 @@ def check_groups(text):
     from groups import DEFAULTS
     services = "GlobalProxy Account AI Google Dev Download Media Telegram Game Microsoft Apple Final".split()
     manual = [name + " 手选" for name in services]
-    extra = ["低倍率", "高倍率", "Flybit", "trojanflare", "Fallback", "AI-Fallback"]
-    automatic = "Auto 香港自动 日本自动 台湾自动 新加坡自动 美国自动 低倍率自动 超低倍率自动".split()
+    failover = {
+        "US-Fallback": ["US-T-Auto", "US-F-Auto"],
+        "HK-Fallback": ["HK-F-Auto", "HK-T-Auto"],
+        "US-Stable": ["T-US-02", "US-T-Auto", "US-F-Auto"],
+        "AI-Fallback": ["US-Fallback", "日本自动", "新加坡自动"],
+        "Emergency": ["HK-Fallback", "日本自动", "新加坡自动", "台湾自动", "US-Fallback"],
+    }
+    extra = ["低倍率", "高倍率", "Flybit", "trojanflare", *failover]
+    single_source = {"Flybit": "F", "trojanflare": "T", "T-US-02": "T",
+                     "US-T-Auto": "T", "US-F-Auto": "F", "HK-T-Auto": "T", "HK-F-Auto": "F"}
+    automatic = "Auto 香港自动 日本自动 台湾自动 新加坡自动 美国自动 US-T-Auto US-F-Auto HK-T-Auto HK-F-Auto T-US-02 低倍率自动 超低倍率自动".split()
     graph = {}
     selections = {}
     patterns = {}
@@ -26,7 +35,7 @@ def check_groups(text):
         graph[name] = [x for x in items if "=" not in x]
         opts = dict(x.split("=", 1) for x in items if "=" in x)
         require(len(opts) + len(graph[name]) == len(items), "duplicate option")
-        expected = "url-test" if name in automatic else "fallback" if name in ("Fallback", "AI-Fallback") else "select"
+        expected = "url-test" if name in automatic else "fallback" if name in failover else "select"
         require(kind == expected, "group type: " + name)
         require(len(set(graph[name])) == len(graph[name]), "duplicate member")
         if name in services:
@@ -37,14 +46,19 @@ def check_groups(text):
         elif kind != "fallback":
             require(opts.get("use") == "true" and "policy-regex-filter" in opts,
                     "subscription filter: " + name)
+        if name in failover or (name in single_source and name in automatic):
+            require(opts.get("interval") == ("300" if name in failover else "600")
+                    and opts.get("timeout") == "5"
+                    and opts.get("url") == "https://connectivitycheck.gstatic.com/generate_204",
+                    "health check: " + name)
         if kind == "select":
             selections[name] = opts.get("policy-select-name")
         else:
             require("policy-select-name" not in opts, "automatic selection pinned")
         if opts.get("use") == "true":
-            require(set(graph[name]) == ({"F-source"} if name == "Flybit" else
-                    {"T-source"} if name == "trojanflare" else {"F-source", "T-source"}),
-                    "incorrect subscription scope")
+            sources = ({single_source[name] + "-source"} if name in single_source
+                       else {"F-source", "T-source"})
+            require(set(graph[name]) == sources, "incorrect subscription scope")
             graph[name] = []
         if "policy-regex-filter" in opts:
             patterns[name] = re.compile(opts["policy-regex-filter"])
@@ -72,10 +86,13 @@ def check_groups(text):
             require(graph[name][0] == choice, "default order: " + name)
         else:
             require(name in patterns and patterns[name].search(choice), "filtered default: " + name)
-    require(graph["Google"][:2] == ["Google 手选", "AI"] and "Google" in graph["Media"], "account links")
-    require(graph["AI-Fallback"] == ["美国自动", "日本自动", "新加坡自动"], "AI fallback")
-    require(graph["Fallback"] == ["香港自动", "日本自动", "新加坡自动", "台湾自动", "美国自动"],
-            "fallback order")
+    require(graph["Google"][:3] == ["US-Stable", "Google 手选", "AI"]
+            and "Google" in graph["Media"], "account links")
+    for name, order in failover.items():
+        require(graph[name] == order, "fallback order: " + name)
+    for name in services:
+        require(("Emergency" in graph[name]) == (name not in ("AI", "Google"))
+                and graph[name][0] != "Emergency", "emergency access: " + name)
     for name in services:
         require("高倍率" in graph[name] and graph[name][0] != "高倍率", "high entry: " + name)
     for name in ("Dev", "Download", "Media"):
@@ -182,7 +199,7 @@ def validate(profile, ad, direct, lock):
         elif kind == "DOMAIN-KEYWORD":
             require(gi <= index < gi + len(game) and target == "Game", "unexpected keyword")
         elif kind == "DOMAIN-WILDCARD":
-            wild.append((value, target))
+            wild.append((index, value, target))
         elif kind in ("DOMAIN", "DOMAIN-SUFFIX"):
             require(re.fullmatch(r"[A-Za-z0-9._-]+", value), "invalid hostname")
             parts = value.lower().split(".")
@@ -215,6 +232,9 @@ def validate(profile, ad, direct, lock):
     require(rows.index("DOMAIN-SUFFIX,steamcontent.com,Download") < remote["Steam"]
             and rows.index("DOMAIN-SUFFIX,googlevideo.com,Media") < remote["YouTube"]
             and rows.index("DOMAIN,login.live.com,Microsoft") < remote["Game"], "service priority")
+    cloud = [(i, pat, k) for i, pat, k in wild if pat.startswith(("steamcloud", "steamugc"))]
+    require(len(cloud) == 8 and all(i < remote["GameDownloadCN"] and k == "Game"
+                                   for i, _, k in cloud), "Steam Cloud priority")
     # Explicit local routing probes; no claims about rules inside external lists.
     for host, want in {
         "r.openai.com": "AI", "gvt2.com": "Google", "sora.com": "AI",
@@ -246,6 +266,15 @@ def validate(profile, ad, direct, lock):
         "steam.cdn.slingshot.co.nz": "Download", "steam.cdn.webra.ru": "Download",
         "alibaba.cdn.steampipe.steamcontent.com": "DIRECT", "api.steampowered.com": "Account",
         "store.steampowered.com": "Account", "steamcommunity.com": "Account",
+        "steamcloud-hkg.oss-accelerate.aliyuncs.com": "Game",
+        "steamcloud-sgp.oss-accelerate.aliyuncs.com": "Game",
+        "steamcloud-sg.s3.dualstack.ap-southeast-1.amazonaws.com": "Game",
+        "steamcloud-us-west3.s3.dualstack.us-west-2.amazonaws.com": "Game",
+        "steamcloud-us-west1.storage.googleapis.com": "Game",
+        "steamcloudquincy.blob.core.windows.net": "Game",
+        "steamclouduseast2.blob.core.windows.net": "Game",
+        "steamugcquincy.blob.core.windows.net": "Game",
+        "steamconnecttest.com": "Game",
         "cm.steampowered.com": "Account", "steamserver.net": "Game",
         "steamstatic.com": "GlobalProxy", "steamusercontent.com": "GlobalProxy",
         "steambroadcast.akamaized.net": "Download", "steamvideo-a.akamaihd.net": "Download",
@@ -256,11 +285,11 @@ def validate(profile, ad, direct, lock):
         matches = [suffix[d] for i in range(len(parts)) if (d := ".".join(parts[i:])) in suffix]
         if host in exact:
             matches.append(exact[host])
-        matches.extend((len(rows), k) for pat, k in wild if fnmatch.fnmatchcase(host, pat))
+        matches.extend((i, k) for i, pat, k in wild if fnmatch.fnmatchcase(host, pat))
         require(matches and min(matches)[1] == want, "route regression: " + host)
     require(rows.index("DOMAIN,accounts.google.com,Google") < rows.index(ad[0])
             < rows.index("DOMAIN-SUFFIX,youtube.com,Google") < rows.index(direct[0]), "order")
-    print(f"OK: {len(rows)} rules, 30 visible + 8 hidden groups, standalone Tailscale")
+    print(f"OK: {len(rows)} rules, 33 visible + 13 hidden groups, standalone Tailscale")
 
 
 if __name__ == "__main__":

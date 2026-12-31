@@ -18,31 +18,34 @@
 
 ## 策略组
 
-从首页路牌进入总览，依次显示 30 个组。
+从首页路牌进入总览，依次显示 33 个组。
 
 1. 前 12 个是 GlobalProxy、Account、AI、Google、Dev、Download、Media、Telegram、Game、Microsoft、Apple、Final。
 2. 接下来 12 个是同顺序的独立手选组。业务组只能选择子组，切换具体节点要回到总览打开对应的「手选」。
-3. 最后是低倍率、高倍率、Flybit、trojanflare、Fallback 和 AI-Fallback。
+3. 最后是低倍率、高倍率、Flybit、trojanflare、US-Fallback、HK-Fallback、US-Stable、AI-Fallback 和 Emergency。
 
-例如在「Dev 手选」选定节点，再在「Dev」选择「Dev 手选」。改回「美国自动」即可恢复自动选择。只调整手选组时，正在使用自动组的业务保持原选择。
+例如在「Dev 手选」选定节点，再在「Dev」选择「Dev 手选」。改回「US-Fallback」即可恢复自动选择。只调整手选组时，正在使用自动组的业务保持原选择。
 
 | 组 | 首选 / 使用方法 |
 |---|---|
-| GlobalProxy、Game | F 美国 07，Game 可选 DIRECT |
+| GlobalProxy、Game | US-Fallback，Game 可选 DIRECT |
 | Microsoft、Apple | 默认 DIRECT，手选组预选 F 香港 07 |
-| Account | T 美国 US-02。支付、身份验证、Steam 平台会话、商店和社区使用此组 |
-| AI、Google | T 美国 US-02。各组独立选择，Google 仍可跟随 AI |
-| Dev、Media | F 美国 07 |
+| Account、Google | US-Stable。支付、身份验证、Steam 平台会话、商店和社区使用此组 |
+| AI | 默认 AI 手选，预选 T 美国 US-02，可改选 AI-Fallback。Google 仍可跟随 AI |
+| Dev、Media | US-Fallback |
 | 低倍率 | T 荷兰 NL-04（0.1 倍） |
-| Download | F 香港 00（普通倍率）。SteamPipe 等下载使用 Download，国内镜像优先直连 |
-| Telegram | F 香港 07，可选香港自动或新加坡自动 |
+| Download | HK-Fallback。SteamPipe 等下载使用 Download，国内镜像优先直连 |
+| Telegram | HK-Fallback，可选香港自动或新加坡自动 |
 | 高倍率 | F 香港 21（3 倍）。仅在明确选用该组或节点时使用 |
 | Flybit、trojanflare | 分别预选 F 美国 07 和 T 美国 US-02 |
-| Fallback | 香港、日本、新加坡、台湾、美国依次尝试 |
-| AI-Fallback | 美国、日本、新加坡依次尝试，需主动选择 |
-| Final | F 美国 07，仍可跟随 GlobalProxy |
+| US-Fallback | 美国 T 优先，备用美国 F |
+| HK-Fallback | 香港 F 优先，备用香港 T，后者允许低倍率节点 |
+| US-Stable | 优先 T 美国 US-02，失败后依次尝试美国 T、美国 F 自动组 |
+| Emergency | 手动应急，依次尝试 HK-Fallback、日本、新加坡、台湾和 US-Fallback，恢复后切回原组 |
+| AI-Fallback | US-Fallback、日本、新加坡依次尝试，需主动选择 |
+| Final | 默认跟随 GlobalProxy |
 
-全部业务组都可选共享的「高倍率」。改动该组会影响所有指向它的业务。要让下载单独使用高倍率，在「Download 手选」中选择具体节点，再将 Download 切至「Download 手选」。下载结束后可在「Download 手选」中恢复 F 香港 00，或切回「低倍率自动」。Auto 与地区自动组只保留 1 倍和未标倍率节点，低倍率自动组单独筛选，两种故障转移只使用地区自动组。
+全部业务组都可选共享的「高倍率」。改动该组会影响所有指向它的业务。要让下载单独使用高倍率，在「Download 手选」中选择具体节点，再将 Download 切至「Download 手选」。下载结束后将 Download 切回 HK-Fallback。Auto 与原有地区自动组只保留 1 倍和未标倍率节点。
 
 两端独立保存选择。Proxy 对应 GlobalProxy。业务组将默认项放在首位，设置 select=0 和 policy-select-name，自动组各自在本机测速。
 
@@ -50,7 +53,7 @@ ChatGPT Voice 仅把官方 IPv4 地址的 UDP 3478 和 TCP 443 交给 AI。Wi-Fi
 
 更新后从首页路牌进入「代理分组」，点组名检查蓝色对勾。首页节点单独选择。若客户端保留旧选择，按表手动校正一次，尤其检查 Game、Microsoft 和 Apple。若节点缺失，核对订阅更新、旗帜、空格及倍率后缀。需要固定出口时关闭「测试并选择最快服务器」。
 
-自动组包括 Auto、五个地区、低倍率和超低倍率。地区测试间隔为 600 秒，美国和低倍率 900 秒，超低倍率 1800 秒。超低倍率要求不高于 0.2 倍。原生客户端可能在隐藏、空组和嵌套组显示上有版本差异。若某组为空，先选可用的地区或机场组，避免继续依赖空组。
+五个故障转移组每 300 秒检测一次，超时 5 秒。四个分来源的地区自动组和 T-US-02 每 600 秒检测一次。T-US-02 仅匹配 T 订阅中普通倍率的美国 US-02。原有自动组包括 Auto、五个地区、低倍率和超低倍率。地区测试间隔为 600 秒，美国和低倍率 900 秒，超低倍率 1800 秒。超低倍率要求不高于 0.2 倍。原生客户端可能在隐藏、空组和嵌套组显示上有版本差异。若某组为空，先选可用的地区或机场组，避免继续依赖空组。
 
 订阅备注须与 use=true 的名称完全一致。静态配置不会改写设备中订阅的节点名。支持「美国-US-2-:1」「日本-OS-2-:0.6」以及原始的「日本 | 11 | *0.2」「美国-US-02-流量倍率：1.0」和标准化的「日本 [T] OS-02 · 0.6×」。客户端支持本地重命名时可为两来源分别加 [F]、[T] 标记，勿删除倍率。手选组仅使用 F-source 和 T-source。AI、Google 限美日新，Telegram 限港日新，Microsoft、Apple 限港日台新美，其余七组可选全部有效节点。预选依赖节点名精确匹配，订阅内部排序由客户端决定。账号地区限制是手动候选限制，嵌套入口仍可跨区。
 

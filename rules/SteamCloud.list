@@ -1,0 +1,8 @@
+DOMAIN-WILDCARD,steamcloud*.s3.*.amazonaws.com,Game
+DOMAIN-WILDCARD,steamcloud*.blob.core.windows.net,Game
+DOMAIN-WILDCARD,steamcloud*.storage.googleapis.com,Game
+DOMAIN-WILDCARD,steamcloud*.oss*.aliyuncs.com,Game
+DOMAIN-WILDCARD,steamugc*.s3.*.amazonaws.com,Game
+DOMAIN-WILDCARD,steamugc*.blob.core.windows.net,Game
+DOMAIN-WILDCARD,steamugc*.storage.googleapis.com,Game
+DOMAIN-WILDCARD,steamugc*.oss*.aliyuncs.com,Game
