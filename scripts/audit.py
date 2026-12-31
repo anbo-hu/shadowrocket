@@ -86,8 +86,13 @@ def check_groups(text):
             require(graph[name][0] == choice, "default order: " + name)
         else:
             require(name in patterns and patterns[name].search(choice), "filtered default: " + name)
-    require(graph["Google"][:3] == ["US-Stable", "Google 手选", "AI"]
+    require(graph["Google"][:3] == ["Google 手选", "US-Stable", "AI"]
             and "Google" in graph["Media"], "account links")
+    for backup, names in (("US-Fallback", ("GlobalProxy", "Dev", "Media", "Game")),
+                          ("US-Stable", ("Account", "Google")),
+                          ("HK-Fallback", ("Download", "Telegram"))):
+        for name in names:
+            require(graph[name][:2] == [name + " 手选", backup], "manual first: " + name)
     for name, order in failover.items():
         require(graph[name] == order, "fallback order: " + name)
     for name in services:

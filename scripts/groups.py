@@ -21,20 +21,24 @@ ULTRA = rate(r"0\.(?:[01][0-9]*|20*)")
 US02 = "美国-US-2-:1"
 HK00 = "🇭🇰 香港 | 00"
 HK07 = "🇭🇰 香港 | 07"
+US03 = "🇺🇸 美国 | 03"
 US07 = "🇺🇸 美国 | 07"
 NL04 = "荷兰-NL-4-:0.1"
 PREFERRED = {
-    "GlobalProxy": US07, "Account": US02, "AI": US02, "Google": US02, "Dev": US07,
-    "Download": HK00, "Media": US07, "Telegram": HK07, "Game": US07,
+    "GlobalProxy": US03, "Account": US02, "AI": US02, "Google": US02, "Dev": US03,
+    "Download": HK00, "Media": US03, "Telegram": HK00, "Game": US03,
     "Microsoft": HK07, "Apple": HK07, "Final": US07,
 }
 BUSINESS = tuple(PREFERRED)
 DEFAULTS = {name: name + " 手选" for name in BUSINESS}
 DEFAULTS.update({name + " 手选": node for name, node in PREFERRED.items()})
-DEFAULTS.update({
+BACKUPS = {
     "GlobalProxy": "US-Fallback", "Dev": "US-Fallback", "Media": "US-Fallback",
     "Game": "US-Fallback", "Account": "US-Stable", "Google": "US-Stable",
-    "Download": "HK-Fallback", "Telegram": "HK-Fallback", "Final": "GlobalProxy",
+    "Download": "HK-Fallback", "Telegram": "HK-Fallback",
+}
+DEFAULTS.update({
+    "Final": "GlobalProxy",
     "Microsoft": "DIRECT", "Apple": "DIRECT",
     "低倍率": NL04, "高倍率": "🇭🇰 香港 | 21 | 高倍率 *3",
     "Flybit": US07, "trojanflare": US02,
@@ -74,6 +78,8 @@ def groups():
 
     def service(name, members, pattern):
         members = list(members)
+        if name in BACKUPS:
+            members.insert(0, BACKUPS[name])
         manual = name + " 手选"
         default = DEFAULTS[name]
         if name not in ("Account", "AI", "Google") and "低倍率" not in members:

@@ -26,12 +26,12 @@ class ProfileTests(unittest.TestCase):
     def test_windows_selections(self):
         self.reject("policy-select-name=美国-US-2-:1", "policy-select-name=新加坡自动", "selection drift")
         self.reject("Microsoft = select,DIRECT,Microsoft 手选,", "Microsoft = select,DIRECT,", "manual link")
-        self.reject(",policy-select-name=US-Fallback", "", "static selector options")
+        self.reject(",policy-select-name=GlobalProxy 手选", "", "static selector options")
         self.reject("AI = select,AI 手选", "AI = select,AI 手选,policy-select-name=AI", "duplicate option")
 
     def test_static_and_manual_separation(self):
         self.reject("Dev = select,", "Dev = select,policy-regex-filter=.*,", "static selector")
-        self.reject("Dev = select,US-Fallback,Dev 手选,美国自动", "Dev = select,US-Fallback,Media 手选,美国自动", "manual link")
+        self.reject("Dev = select,Dev 手选,US-Fallback,美国自动", "Dev = select,Media 手选,US-Fallback,美国自动", "manual link")
         self.reject("Dev 手选 = select,", "Dev 手选 = select,hidden=1,", "automatic visibility")
         self.reject("AI 手选 = select,T-source,F-source", "AI 手选 = select,F-source",
                     "subscription scope")
@@ -53,9 +53,10 @@ class ProfileTests(unittest.TestCase):
                                    self.profile, re.M))
         us = "美国-US-2-:1"
         usa, nl = "🇺🇸 美国 | 07", "荷兰-NL-4-:0.1"
-        expected = {"GlobalProxy": "US-Fallback", "Account": "US-Stable", "AI": us,
-                    "Google": "US-Stable", "Game": "US-Fallback", "Dev": "US-Fallback",
-                    "Download": "HK-Fallback", "Media": "US-Fallback", "Telegram": "HK-Fallback",
+        us03, hk00 = "🇺🇸 美国 | 03", "🇭🇰 香港 | 00"
+        expected = {"GlobalProxy": us03, "Account": us, "AI": us,
+                    "Google": us, "Game": us03, "Dev": us03,
+                    "Download": hk00, "Media": us03, "Telegram": hk00,
                     "Microsoft": "DIRECT", "Apple": "DIRECT", "Final": "GlobalProxy",
                     "低倍率": nl, "高倍率": "🇭🇰 香港 | 21 | 高倍率 *3",
                     "Flybit": usa, "trojanflare": us}
@@ -65,8 +66,14 @@ class ProfileTests(unittest.TestCase):
                     for k, v in selected.items() if not k.endswith(" 手选")}
         self.assertEqual(resolved, expected)
 
+    def test_manual_node_and_backup(self):
+        self.reject("policy-select-name=🇺🇸 美国 | 03", "policy-select-name=🇺🇸 美国 | 05",
+                    "selection drift")
+        self.reject("Game = select,Game 手选,US-Fallback,", "Game = select,Game 手选,",
+                    "manual first: Game")
+
     def test_download_and_high_rate(self):
-        self.reject("Download = select,HK-Fallback,Download 手选,低倍率自动",
+        self.reject("Download = select,Download 手选,HK-Fallback,低倍率自动",
                     "Download = select,低倍率自动,Download 手选,HK-Fallback", "default order")
         self.reject("DOMAIN,release-assets.githubusercontent.com,Download",
                     "DOMAIN,release-assets.githubusercontent.com,Dev", "route regression")
@@ -174,7 +181,7 @@ class ProfileTests(unittest.TestCase):
 
     def test_scope(self):
         self.assertNotIn("[Proxy]", self.profile)
-        self.assertEqual(self.profile.count("\nDownload = select,HK-Fallback,Download 手选,低倍率自动,"), 1)
+        self.assertEqual(self.profile.count("\nDownload = select,Download 手选,HK-Fallback,低倍率自动,"), 1)
         self.assertNotRegex(self.profile, r"(?im)^DOMAIN-SUFFIX,(stripe\.com|auth0\.com),AI")
 
     def test_comics(self):
