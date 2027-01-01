@@ -17,32 +17,36 @@ LOW = rate(r"0\.[0-9]+")
 ULTRA = rate(r"0\.(?:[01][0-9]*|20*)")
 
 
-# Match subscription remarks exactly, independent of subscription order.
-US02 = "美国-US-2-:1"
-HK00 = "🇭🇰 香港 | 00"
-HK07 = "🇭🇰 香港 | 07"
-US03 = "🇺🇸 美国 | 03"
-US07 = "🇺🇸 美国 | 07"
-NL04 = "荷兰-NL-4-:0.1"
-PREFERRED = {
-    "GlobalProxy": US03, "Account": US02, "AI": US02, "Google": US02, "Dev": US03,
-    "Download": HK00, "Media": US03, "Telegram": HK00, "Game": US03,
-    "Microsoft": HK07, "Apple": HK07, "Final": US07,
+US = "⭐ Default · US"
+HK = "⭐ Default · HK"
+ACCOUNT = "⭐ Default · Account"
+FAST = "⚡ Default · Fast"
+ECONOMY = "💰 Default · Economy"
+DEFAULTS = {
+    "GlobalProxy": US, "Account": ACCOUNT, "AI": ACCOUNT, "Google": ACCOUNT,
+    "Dev": US, "Download": HK, "Media": US, "Telegram": HK, "Game": US,
+    "Microsoft": HK, "Apple": HK, "低倍率": ECONOMY, "高倍率": FAST,
+    "Flybit": "US-F-Auto", "trojanflare": "US-T-Auto", "Final": "GlobalProxy",
 }
-BUSINESS = tuple(PREFERRED)
-DEFAULTS = {name: name + " 手选" for name in BUSINESS}
-DEFAULTS.update({name + " 手选": node for name, node in PREFERRED.items()})
-BACKUPS = {
-    "GlobalProxy": "US-Fallback", "Dev": "US-Fallback", "Media": "US-Fallback",
-    "Game": "US-Fallback", "Account": "US-Stable", "Google": "US-Stable",
-    "Download": "HK-Fallback", "Telegram": "HK-Fallback",
+CHAINS = {
+    US: ["F-美国-03", "F-美国-05", "US-Fallback"],
+    HK: ["F-香港-04", "F-香港-07", "HK-Fallback"],
+    ACCOUNT: ["T-US-02", "T-US-03", "US-Fallback"],
+    FAST: ["F-香港-21", "HK-Fallback"],
+    ECONOMY: ["T-NL-04", "超低倍率自动", "低倍率自动"],
 }
-DEFAULTS.update({
-    "Final": "GlobalProxy",
-    "Microsoft": "DIRECT", "Apple": "DIRECT",
-    "低倍率": NL04, "高倍率": "🇭🇰 香港 | 21 | 高倍率 *3",
-    "Flybit": US07, "trojanflare": US02,
-})
+# Raw subscription, abbreviated mobile labels and normalized desktop labels.
+PINS = {}
+for region, number in (("香港", "04"), ("香港", "07"), ("美国", "03"), ("美国", "05")):
+    PINS[f"F-{region}-{number}"] = STANDARD + rf".*{region}\s*(?:\||\[F\])\s*{number}$"
+PINS["F-香港-21"] = MANUAL + r".*香港\s*(?:\|\s*21\s*\|\s*(?:高倍率\s*)?\*3(?:\.0+)?|\[F\]\s*21 · 3(?:\.0+)?×)$"
+for region, code, number, value in (("美国", "US", 2, r"1(?:\.0+)?"),
+                                    ("美国", "US", 3, r"1(?:\.0+)?"),
+                                    ("荷兰", "NL", 4, r"0\.10*")):
+    PINS[f"T-{code}-0{number}"] = (
+        MANUAL + rf".*{region}(?:-{code}-0?{number}-(?:流量倍率)?[:：]{value}"
+        rf"| \[T\] {code}-0{number} · {value}×)$"
+    )
 
 
 def groups():
@@ -54,83 +58,74 @@ def groups():
             fields += ["url=https://connectivitycheck.gstatic.com/generate_204",
                        f"interval={seconds}", "timeout=5"]
         if kind == "url-test":
-            fields += [f"tolerance={tolerance}", "hidden=1"]
-        if kind == "select":
-            if name in BUSINESS:
-                fields.append("select=0")
-            fields.append("policy-select-name=" + DEFAULTS[name])
+            fields.append(f"tolerance={tolerance}")
+        if kind != "select" or name in ("Final", "Final 手选"):
+            fields.append("hidden=1")
+        if name in DEFAULTS:
+            fields += ["select=0", "policy-select-name=" + DEFAULTS[name]]
         if pattern:
             fields.append("policy-regex-filter=" + pattern)
         rows.append(name + " = " + ",".join(fields))
 
-    # Subscription binding uses the user-local remarks. Keep them distinct from group names.
+    # Keep dynamic node filters separate from static choices on iOS.
     both = ["T-source", "F-source", "use=true"]
     all_nodes = MANUAL + SOURCE + ".*$"
     five = MANUAL + SOURCE + ".*(" + "|".join(REGIONS) + ").*$"
-    vendors = ["Flybit", "trojanflare"]
-    common = ["GlobalProxy", "Auto", "Emergency"]
-    economy = ["低倍率", "低倍率自动", "超低倍率自动"]
-    ai = ["美国自动", "日本自动", "新加坡自动", "AI-Fallback", "GlobalProxy"]
     ai_filter = MANUAL + SOURCE + ".*(美国|日本|新加坡).*$"
-    # Shadowrocket can drop static choices when a selector also filters nodes.
-    # Keep the first member and the named default in agreement on fresh imports.
-    filters = {}
+    filters = {
+        "AI": ai_filter, "Google": ai_filter, "Microsoft": five, "Apple": five,
+        "Telegram": MANUAL + SOURCE + ".*(香港|日本|新加坡).*$",
+        "低倍率": LOW, "高倍率": MANUAL + rf".*(?:{HIGH}).*$",
+        "Flybit": MANUAL + ".*$", "trojanflare": MANUAL + ".*$",
+    }
+    vendors = {"Flybit": "F", "trojanflare": "T"}
+    regions = ["香港自动", "美国自动", "日本自动", "新加坡自动", "台湾自动"]
+    common = [*regions, "Auto", "Emergency", "GlobalProxy"]
+    economy = ["低倍率", "超低倍率自动", "低倍率自动"]
+    ai = ["美国自动", "日本自动", "新加坡自动", "AI-Fallback", "GlobalProxy"]
+    choices = {
+        "GlobalProxy": ["HK-Fallback", *regions, "Auto", "Emergency", "低倍率", "高倍率", *vendors],
+        "Account": ["DIRECT", *common, "高倍率"],
+        "AI": [*ai, "高倍率"], "Google": [*ai, "AI", "高倍率"],
+        "Dev": [*common, *economy, "高倍率", *vendors],
+        "Download": [*common, *economy, "高倍率", *vendors],
+        "Media": [*common, "Google", *economy, "高倍率", *vendors],
+        "Telegram": ["香港自动", "日本自动", "新加坡自动", "Emergency", "GlobalProxy", "低倍率", "高倍率"],
+        "Final": ["DIRECT", *regions, "Auto", "Emergency", "低倍率", "高倍率", *vendors],
+        "低倍率": [], "高倍率": [],
+    }
+    for name in ("Game", "Microsoft", "Apple"):
+        choices[name] = ["DIRECT", *common, "低倍率", "高倍率", *vendors]
+    for name, source in vendors.items():
+        choices[name] = [f"HK-{source}-Auto"]
+    for name, default in DEFAULTS.items():
+        backup = [CHAINS[default][-1]] if default in (US, HK, ACCOUNT) else []
+        add(name, [default, *backup, *choices[name], name + " 手选"])
+    for name in DEFAULTS:
+        sources = [vendors[name] + "-source", "use=true"] if name in vendors else both
+        add(name + " 手选", sources, filters.get(name, all_nodes))
 
-    def service(name, members, pattern):
-        members = list(members)
-        if name in BACKUPS:
-            members.insert(0, BACKUPS[name])
-        manual = name + " 手选"
-        default = DEFAULTS[name]
-        if name not in ("Account", "AI", "Google") and "低倍率" not in members:
-            members.append("低倍率")
-        members.append("高倍率")
-        choices = [default, *[m for m in [manual, *members] if m != default]]
-        add(name, choices)
-        filters[name] = pattern
-
-    service("GlobalProxy", ["美国自动", "Auto", "Emergency", *AUTO[:-1], "低倍率", *vendors], all_nodes)
-    service("Account", ["美国自动", *AUTO[:-1], *common, "DIRECT"], all_nodes)
-    service("AI", ai, ai_filter)
-    service("Google", ["AI", *ai], ai_filter)
-    service("Dev", ["美国自动", *AUTO[:-1], *common, *economy, *vendors], all_nodes)
-    service("Download", ["低倍率自动", "超低倍率自动", "低倍率", "美国自动", *AUTO[:-1],
-                         "Auto", "Emergency", "GlobalProxy", *vendors], all_nodes)
-    service("Media", ["美国自动", *economy[:2], *AUTO[:-1], "超低倍率自动", "Google", *common, *vendors], all_nodes)
-    service("Telegram", ["新加坡自动", "香港自动", "日本自动", "GlobalProxy", "Emergency"], MANUAL + SOURCE + ".*(香港|日本|新加坡).*$")
-    service("Game", ["DIRECT", *AUTO, *common, "低倍率", *vendors], all_nodes)
-    for name in ("Microsoft", "Apple"):
-        service(name, ["DIRECT", *AUTO, *common, *vendors], five)
-    service("Final", ["GlobalProxy", "DIRECT", *AUTO, "Auto", "Emergency", *vendors], all_nodes)
-    for name in BUSINESS:
-        add(name + " 手选", both, filters[name])
-
-    add("低倍率", both, LOW)
-    add("高倍率", both, rf"^(?!.*(?:{STATUS})).*(?:{HIGH}).*$")
-    for vendor, label in zip(vendors, ("F-source", "T-source")):
-        add(vendor, [label, "use=true"], MANUAL + ".*$")
+    for name, members in CHAINS.items():
+        add(name, members, kind="fallback", seconds=120)
     for name, members in (
         ("US-Fallback", ["US-T-Auto", "US-F-Auto"]),
         ("HK-Fallback", ["HK-F-Auto", "HK-T-Auto"]),
-        ("US-Stable", ["T-US-02", "US-T-Auto", "US-F-Auto"]),
         ("AI-Fallback", ["US-Fallback", "日本自动", "新加坡自动"]),
         ("Emergency", ["HK-Fallback", "日本自动", "新加坡自动", "台湾自动", "US-Fallback"]),
     ):
-        add(name, members, kind="fallback", seconds=300)
-    add("Auto", both, STANDARD + ".*(" + "|".join(REGIONS) + ").*$", "url-test", 600, 30)
+        add(name, members, kind="fallback", seconds=300 if name in ("AI-Fallback", "Emergency") else 120)
+    add("Auto", both, STANDARD + ".*(" + "|".join(REGIONS) + ").*$", "url-test", 300, 30)
     for region, tolerance in zip(REGIONS, (20, 25, 25, 30, 50)):
         add(region + "自动", both, STANDARD + ".*" + region + ".*$", "url-test",
-            900 if region == "美国" else 600, tolerance)
+            600 if region == "美国" else 300, tolerance)
     # T's Hong Kong nodes are labelled 0.7x. Keep them as the second source.
     for code, region in (("US", "美国"), ("HK", "香港")):
         for source in ("T", "F"):
             prefix = NORMAL if (code, source) == ("HK", "T") else STANDARD
             add(f"{code}-{source}-Auto", [source + "-source", "use=true"],
-                prefix + ".*" + region + ".*$", "url-test", 600, 80)
-    # Match the preferred T node across raw and normalized subscription labels.
-    add("T-US-02", ["T-source", "use=true"],
-        STANDARD + r".*美国(?:-US-0?2-(?:流量倍率)?[:：]1(?:\.0+)?| \[T\] US-02 · 1(?:\.0+)?×)$",
-        "url-test", 600, 80)
-    add("低倍率自动", both, LOW, "url-test", 900, 50)
-    add("超低倍率自动", both, ULTRA, "url-test", 1800, 100)
+                prefix + ".*" + region + ".*$", "url-test", 120, 80)
+    for name, pattern in PINS.items():
+        add(name, [name[0] + "-source", "use=true"], pattern, "url-test", 120, 0)
+    add("低倍率自动", both, LOW, "url-test", 600, 50)
+    add("超低倍率自动", both, ULTRA, "url-test", 900, 100)
     return rows

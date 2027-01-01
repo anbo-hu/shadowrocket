@@ -7,11 +7,11 @@
 - [ ] VoidLink 在家庭 Wi-Fi 用 Windows 内网地址播放，外网按 [独立 Tailscale 流程](Tailscale.md) 手动添加主机。确认退出后可切回 Shadowrocket。
 - [ ] SideStore、StikDebug、LocalDevVPN 切换不会被按需连接抢回。
 - [ ] 请求日志中 Google 登录走 Google，OpenAI 走 AI，Microsoft 登录走 Microsoft。YouTube 视频走 Media，广告测试域名 ads.youtube.com 命中拒绝。
-- [ ] 检查 15 份远程规则下载状态、地区候选和倍率分类。检查 Final 跟随 GlobalProxy，Microsoft 和 Apple 选择 DIRECT。重连后检查手动选择。
-- [ ] 总览有 33 个可见组。若 Dev 中只有节点，先核对正式配置的更新地址及版本。若只有 15 个可见组，检查是否仍在使用旧版或 C2。
-- [ ] 在总览的「Dev 手选」更换节点，再让 Dev 使用该组。检查 AI、Google、Game 的独立手选没有变化，最后将 Dev 切回「Dev 手选」并选 F 美国 03。
-
-- [ ] 检查 Emergency 能从 GlobalProxy 手动选择，随后切回「GlobalProxy 手选」并选 F 美国 03。AI 保留手选，只有主动选择 AI-Fallback 才启用跨地区切换。
+- [ ] 检查远程规则下载状态、地区候选和倍率分类。Final 跟随 GlobalProxy，Microsoft 和 Apple 默认使用 ⭐ Default · HK，均可手选 DIRECT。
+- [ ] 核对 15 个主入口和 15 个同名手选入口。若 Dev 中只有节点，先核对正式配置地址与版本。更新后检查是否仍保留旧的手选项。
+- [ ] 在「Dev 手选」更换节点，再让 Dev 使用该组。检查 AI、Google、Game 的独立手选没有变化，最后将 Dev 切回 ⭐ Default · US。
+- [ ] 检查 Account、AI、Google 使用 ⭐ Default · Account。确认推荐节点不可用时依次回退，低倍率不进入普通倍率池。重连后核对手动选择。
+- [ ] 检查 Emergency 能从 GlobalProxy 手动选择，随后切回 ⭐ Default · US。AI 只有主动选择 AI-Fallback 才启用跨地区故障转移。
 - [ ] 检查 Steam 云存储请求走 Game，商店走 Account，国际游戏下载走 Download，国内镜像直连。
 
 ## 常见问题

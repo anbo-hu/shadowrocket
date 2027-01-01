@@ -12,18 +12,25 @@ def require(ok, reason):
 def check_groups(text):
     from groups import DEFAULTS
     services = "GlobalProxy Account AI Google Dev Download Media Telegram Game Microsoft Apple Final".split()
-    manual = [name + " 手选" for name in services]
+    selectors = services[:-1] + ["低倍率", "高倍率", "Flybit", "trojanflare", "Final"]
+    manual = [name + " 手选" for name in selectors]
     failover = {
+        "⭐ Default · US": ["F-美国-03", "F-美国-05", "US-Fallback"],
+        "⭐ Default · HK": ["F-香港-04", "F-香港-07", "HK-Fallback"],
+        "⭐ Default · Account": ["T-US-02", "T-US-03", "US-Fallback"],
+        "⚡ Default · Fast": ["F-香港-21", "HK-Fallback"],
+        "💰 Default · Economy": ["T-NL-04", "超低倍率自动", "低倍率自动"],
         "US-Fallback": ["US-T-Auto", "US-F-Auto"],
         "HK-Fallback": ["HK-F-Auto", "HK-T-Auto"],
-        "US-Stable": ["T-US-02", "US-T-Auto", "US-F-Auto"],
         "AI-Fallback": ["US-Fallback", "日本自动", "新加坡自动"],
         "Emergency": ["HK-Fallback", "日本自动", "新加坡自动", "台湾自动", "US-Fallback"],
     }
-    extra = ["低倍率", "高倍率", "Flybit", "trojanflare", *failover]
-    single_source = {"Flybit": "F", "trojanflare": "T", "T-US-02": "T",
+    pins = "F-香港-04 F-香港-07 F-美国-03 F-美国-05 F-香港-21 T-US-02 T-US-03 T-NL-04".split()
+    single_source = {"Flybit 手选": "F", "trojanflare 手选": "T", **{k: k[0] for k in pins},
                      "US-T-Auto": "T", "US-F-Auto": "F", "HK-T-Auto": "T", "HK-F-Auto": "F"}
-    automatic = "Auto 香港自动 日本自动 台湾自动 新加坡自动 美国自动 US-T-Auto US-F-Auto HK-T-Auto HK-F-Auto T-US-02 低倍率自动 超低倍率自动".split()
+    automatic = "Auto 香港自动 日本自动 台湾自动 新加坡自动 美国自动 US-T-Auto US-F-Auto HK-T-Auto HK-F-Auto".split()
+    automatic += pins + ["低倍率自动", "超低倍率自动"]
+    private = set(automatic) | set(failover) | {"Final", "Final 手选"}
     graph = {}
     selections = {}
     patterns = {}
@@ -38,8 +45,11 @@ def check_groups(text):
         expected = "url-test" if name in automatic else "fallback" if name in failover else "select"
         require(kind == expected, "group type: " + name)
         require(len(set(graph[name])) == len(graph[name]), "duplicate member")
-        if name in services:
-            require(set(opts) == {"select", "policy-select-name"} and opts["select"] == "0",
+        if name in selectors:
+            keys = {"select", "policy-select-name"}
+            if name == "Final":
+                keys.add("hidden")
+            require(set(opts) == keys and opts["select"] == "0",
                     "static selector options: " + name)
             require([x for x in graph[name] if x.endswith(" 手选")] == [name + " 手选"],
                     "manual link: " + name)
@@ -47,14 +57,14 @@ def check_groups(text):
             require(opts.get("use") == "true" and "policy-regex-filter" in opts,
                     "subscription filter: " + name)
         if name in failover or (name in single_source and name in automatic):
-            require(opts.get("interval") == ("300" if name in failover else "600")
+            require(opts.get("interval") == ("300" if name in ("Emergency", "AI-Fallback") else "120")
                     and opts.get("timeout") == "5"
                     and opts.get("url") == "https://connectivitycheck.gstatic.com/generate_204",
                     "health check: " + name)
-        if kind == "select":
+        if name in selectors:
             selections[name] = opts.get("policy-select-name")
         else:
-            require("policy-select-name" not in opts, "automatic selection pinned")
+            require("policy-select-name" not in opts, "manual or automatic selection pinned")
         if opts.get("use") == "true":
             sources = ({single_source[name] + "-source"} if name in single_source
                        else {"F-source", "T-source"})
@@ -64,8 +74,8 @@ def check_groups(text):
             patterns[name] = re.compile(opts["policy-regex-filter"])
         if opts.get("hidden") == "1":
             hidden.add(name)
-        require((kind == "url-test") == (name in hidden), "automatic visibility")
-    require(list(graph) == services + manual + extra + automatic and hidden == set(automatic),
+        require((name in private) == (name in hidden), "automatic visibility")
+    require(list(graph) == selectors + manual + list(failover) + automatic and hidden == private,
             "group inventory or order")
     done = {"DIRECT"}
 
@@ -81,18 +91,22 @@ def check_groups(text):
         visit(name, set())
     require(selections == DEFAULTS, "selection drift")
     for name, choice in selections.items():
-        if choice in graph or choice == "DIRECT":
-            require(choice in graph[name], "missing default member: " + name)
-            require(graph[name][0] == choice, "default order: " + name)
-        else:
-            require(name in patterns and patterns[name].search(choice), "filtered default: " + name)
-    require(graph["Google"][:3] == ["Google 手选", "US-Stable", "AI"]
-            and "Google" in graph["Media"], "account links")
-    for backup, names in (("US-Fallback", ("GlobalProxy", "Dev", "Media", "Game")),
-                          ("US-Stable", ("Account", "Google")),
-                          ("HK-Fallback", ("Download", "Telegram"))):
+        require(choice in graph and choice in graph[name], "missing default member: " + name)
+        require(graph[name][0] == choice, "default order: " + name)
+        require(graph[name][-1] == name + " 手选", "manual order: " + name)
+        require(not set(pins).intersection(graph[name]), "standalone pin: " + name)
+    require("AI" in graph["Google"] and "Google" in graph["Media"], "account links")
+    for backup, names in (("US-Fallback", ("GlobalProxy", "Dev", "Media", "Game", "Account", "AI", "Google")),
+                          ("HK-Fallback", ("Download", "Telegram", "Microsoft", "Apple"))):
         for name in names:
-            require(graph[name][:2] == [name + " 手选", backup], "manual first: " + name)
+            require(graph[name][1] == backup, "regional backup: " + name)
+    for vendor, code in (("Flybit", "F"), ("trojanflare", "T")):
+        require(graph[vendor][:-1] == [f"US-{code}-Auto", f"HK-{code}-Auto"], "supplier scope")
+    order = ("US-Fallback HK-Fallback DIRECT 香港自动 美国自动 日本自动 新加坡自动 台湾自动 Auto "
+             "Emergency AI-Fallback GlobalProxy AI Google 低倍率 超低倍率自动 低倍率自动 高倍率 Flybit trojanflare").split()
+    for name in services:
+        options = graph[name][1:-1]
+        require(options == [k for k in order if k in options], "candidate order: " + name)
     for name, order in failover.items():
         require(graph[name] == order, "fallback order: " + name)
     for name in services:
@@ -108,7 +122,7 @@ def check_groups(text):
         for label in ("日本 | 11 | *" + rate, "日本-OS-02-流量倍率：" + rate,
                       "日本-OS-2-:" + rate, "日本-FW-JP3-:" + rate,
                       "日本 [T] OS-02 · " + rate + "×"):
-            for name, expected in (("低倍率", low), ("低倍率自动", low), ("超低倍率自动", ultra)):
+            for name, expected in (("低倍率 手选", low), ("低倍率自动", low), ("超低倍率自动", ultra)):
                 require(bool(patterns[name].search(label)) == expected, "rate boundary: " + name)
     for name, region in zip(automatic[:6], ("美国", "香港", "日本", "台湾", "新加坡", "美国")):
         for label in (" | 01", "-XX-1-:1.00", " [T] XX-02 · 1×"):
@@ -134,10 +148,13 @@ def check_groups(text):
         require(not pattern.search("日本 | 订阅剩余 | *0.2"), "status included")
         for label in ("日本 | 21 | 高倍率 *3", "日本-OS-2-:1.01", "日本 [T] OS-02 · 3×",
                       "日本-OS-2-流量倍率：2", "日本 | 11 | *10.0"):
-            allowed = name in manual or name in ("高倍率", "Flybit", "trojanflare")
+            allowed = name in manual and name != "低倍率 手选"
             require(bool(pattern.search(label)) == allowed, "high rate policy: " + name)
-    require(not patterns["高倍率"].search("美国-US-2-:1.00"), "normal rate in high group")
-    return set(graph) - set(manual)
+    require(not patterns["高倍率 手选"].search("美国-US-2-:1.00"), "normal rate in high group")
+    for name, label in zip(pins, ("香港 | 04", "香港 | 07", "美国 | 03", "美国 | 05",
+                                  "香港 | 21 | 高倍率 *3", "美国-US-2-:1", "美国-US-3-:1", "荷兰-NL-4-:0.1")):
+        require([k for k in pins if patterns[k].search(label)] == [name], "pin binding: " + name)
+    return set(services)
 
 
 def validate(profile, ad, direct, lock):
@@ -294,7 +311,9 @@ def validate(profile, ad, direct, lock):
         require(matches and min(matches)[1] == want, "route regression: " + host)
     require(rows.index("DOMAIN,accounts.google.com,Google") < rows.index(ad[0])
             < rows.index("DOMAIN-SUFFIX,youtube.com,Google") < rows.index(direct[0]), "order")
-    print(f"OK: {len(rows)} rules, 33 visible + 13 hidden groups, standalone Tailscale")
+    groups = group_text.strip().splitlines()
+    hidden = sum("hidden=1" in line.split(",") for line in groups)
+    print(f"OK: {len(rows)} rules, {len(groups)-hidden} visible + {hidden} hidden groups, standalone Tailscale")
 
 
 if __name__ == "__main__":
